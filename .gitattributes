@@ -1,0 +1,14 @@
+# Default: let Git normalise text files
+* text=auto
+
+# Files executed inside Linux containers must always use LF line endings,
+# even when the repo is checked out on Windows.
+*.sh      text eol=lf
+*.sql     text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.py      text eol=lf
+Dockerfile text eol=lf
+
+# Binary files
+*.xlsx binary
