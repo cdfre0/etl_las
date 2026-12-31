@@ -1,0 +1,276 @@
+version: 2
+
+models:
+  - name: rpt_q01_attendance_by_borough_year
+    description: "Q1. Attendance time per borough and full year, 2009-2025."
+    columns:
+      - name: borough_code
+        description: "Official borough code."
+      - name: borough_name
+        description: "Borough name."
+      - name: inner_outer_london
+        description: "Inner London or Outer London."
+      - name: year
+        description: "Calendar year of the call."
+      - name: incidents
+        description: "Number of incidents."
+      - name: mean_attendance_seconds
+        description: "Mean attendance time of the first fire engine, in seconds. Source values are capped at 1200."
+      - name: p90_attendance_seconds
+        description: "90th percentile of the attendance time, in seconds."
+
+  - name: rpt_q01_attendance_trend
+    description: "Q1. Trend of the yearly mean attendance time per borough."
+    columns:
+      - name: borough_code
+        description: "Official borough code."
+      - name: borough_name
+        description: "Borough name."
+      - name: inner_outer_london
+        description: "Inner London or Outer London."
+      - name: slope_15_years
+        description: "Change in seconds per year, 2011-2025. Positive = slower."
+      - name: r2_15_years
+        description: "How well a straight line fits the 15 years, 0 to 1. Low = no steady trend."
+      - name: slope_5_years
+        description: "Change in seconds per year, 2021-2025."
+      - name: mean_2011
+        description: "Mean attendance time in 2011, in seconds."
+      - name: mean_2025
+        description: "Mean attendance time in 2025, in seconds."
+      - name: change_2011_to_2025
+        description: "Difference between 2025 and 2011, in seconds."
+
+  - name: rpt_q02_target_by_area
+    description: "Q2. Share of incidents reached within 6 minutes, by area and year. 2026 is incomplete."
+    columns:
+      - name: inner_outer_london
+        description: "Inner London or Outer London."
+      - name: year
+        description: "Calendar year of the call."
+      - name: incidents
+        description: "Incidents with a first fire engine attendance time."
+      - name: incidents_within_target
+        description: "Incidents reached within 360 seconds."
+      - name: pct_within_target
+        description: "Share reached within 360 seconds, 0-100 %."
+
+  - name: rpt_q03_delay_reasons
+    description: "Q3. Travel time per delay code. Codes are recorded almost only for engines that took over 6 minutes, so late trips are compared with other late trips."
+    columns:
+      - name: delay_code_id
+        description: "LFB delay code. Empty = none recorded."
+      - name: delay_description
+        description: "Delay reason."
+      - name: is_delayed
+        description: "False for Not held up."
+      - name: mobilisations
+        description: "Number of fire engines sent."
+      - name: mobilisations_with_travel_time
+        description: "Engines with a known travel time."
+      - name: pct_over_6_minutes
+        description: "Share that took over 360 seconds, 0-100 %."
+      - name: mean_travel_seconds
+        description: "Mean travel time in seconds. Empty when no code was recorded."
+      - name: extra_travel_seconds
+        description: "Mean travel time minus that of Not held up."
+      - name: pct_of_delays
+        description: "Share of all recorded delays, 0-100 %."
+
+  - name: rpt_q04_hourly_profile
+    description: "Q4. Incidents by hour for all incidents, dwelling fires and false alarms, 2009-2026."
+    columns:
+      - name: incident_type
+        description: "All incidents, Dwelling fires or False alarms."
+      - name: call_hour
+        description: "Hour of the emergency call, 0 to 23."
+      - name: hour_label
+        description: "Hour as a range."
+      - name: day_period
+        description: "Night, Morning, Afternoon or Evening."
+      - name: incidents
+        description: "Number of incidents."
+      - name: pct_of_type
+        description: "Share of the incident type in this hour, 0-100 %."
+
+  - name: rpt_q05_seasonality
+    description: "Q5. Average month for outdoor and dwelling fires, full years 2009-2025."
+    columns:
+      - name: fire_type
+        description: "Outdoor fires or Dwelling fires."
+      - name: month
+        description: "Month number."
+      - name: month_name
+        description: "Month name."
+      - name: avg_fires_per_month
+        description: "Average number of fires in this month."
+      - name: avg_fires_per_day
+        description: "Average number of fires per day in this month."
+      - name: seasonal_index
+        description: "Fires per day compared with the yearly average, 100 = average."
+
+  - name: rpt_q06_station_load_by_hour
+    description: "Q6. Fire engines sent by each London station per hour, 2015-2025."
+    columns:
+      - name: station_name
+        description: "Fire station."
+      - name: call_hour
+        description: "Hour of the emergency call, 0 to 23."
+      - name: hour_label
+        description: "Hour as a range."
+      - name: day_period
+        description: "Night, Morning, Afternoon or Evening."
+      - name: pumps_mobilised
+        description: "Fire engines sent."
+      - name: pumps_per_day
+        description: "Fire engines sent in this hour on an average day."
+
+  - name: rpt_q06_ground_load_by_hour
+    description: "Q6. Fire engines attending in each station ground per hour, 2015-2025."
+    columns:
+      - name: station_name
+        description: "Fire station."
+      - name: call_hour
+        description: "Hour of the emergency call, 0 to 23."
+      - name: hour_label
+        description: "Hour as a range."
+      - name: day_period
+        description: "Night, Morning, Afternoon or Evening."
+      - name: incidents
+        description: "Number of incidents."
+      - name: pumps_attending
+        description: "Fire engines that attended."
+      - name: mean_pumps_per_incident
+        description: "Mean number of fire engines per incident."
+
+  - name: rpt_q06_station_peak_vs_night
+    description: "Q6. Busiest six-hour period of each station compared with the night, 2015-2025."
+    columns:
+      - name: station_name
+        description: "Fire station."
+      - name: peak_period
+        description: "Busiest period of the day."
+      - name: peak_pumps_per_hour
+        description: "Fire engines sent per hour in the busiest period."
+      - name: night_pumps_per_hour
+        description: "Fire engines sent per hour from 0:00 to 5:59."
+      - name: peak_to_night_ratio
+        description: "Busiest period divided by the night."
+
+  - name: rpt_q07_deprivation
+    description: "Q7. Deprivation and incidents per 1,000 residents, average of 2019-2023."
+    columns:
+      - name: borough_code
+        description: "Official borough code."
+      - name: borough_name
+        description: "Borough name."
+      - name: population
+        description: "Residents, Census 2021."
+      - name: imd_average_score
+        description: "Average deprivation score 2025. Higher = more deprived."
+      - name: incidents_per_year
+        description: "Average incidents per year."
+      - name: incidents_per_1000_residents
+        description: "Average incidents per year per 1,000 residents."
+
+  - name: rpt_q08_social_housing
+    description: "Q8. Social housing and dwelling fires per 1,000 households, average of 2019-2023."
+    columns:
+      - name: borough_code
+        description: "Official borough code."
+      - name: borough_name
+        description: "Borough name."
+      - name: households
+        description: "Households, Census 2021."
+      - name: pct_social_rented
+        description: "Households in social housing, 0-100 %."
+      - name: dwelling_fires_per_year
+        description: "Average dwelling fires per year."
+      - name: dwelling_fires_per_1000_households
+        description: "Average dwelling fires per year per 1,000 households."
+
+  - name: rpt_q09_car_ownership
+    description: "Q9. Households without a car and attendance time, 2019-2023."
+    columns:
+      - name: borough_code
+        description: "Official borough code."
+      - name: borough_name
+        description: "Borough name."
+      - name: inner_outer_london
+        description: "Inner London or Outer London."
+      - name: pct_households_no_car
+        description: "Households without a car or van, 0-100 %."
+      - name: incidents
+        description: "Incidents with an attendance time."
+      - name: mean_attendance_seconds
+        description: "Mean attendance time of the first fire engine, in seconds. Source values are capped at 1200."
+
+  - name: rpt_borough_correlations
+    description: "Q7-Q9. Correlation over boroughs, with and without the City of London."
+    columns:
+      - name: question
+        description: "Q7, Q8 or Q9."
+      - name: scope
+        description: "Which boroughs are included."
+      - name: boroughs
+        description: "Number of boroughs."
+      - name: correlation
+        description: "Pearson correlation, -1 to 1. An association, not a cause."
+
+  - name: rpt_q10_pumps_by_incident_type
+    description: "Q10. Fire engines per incident by type, 2009-2026."
+    columns:
+      - name: incident_group
+        description: "Fire, False Alarm or Special Service."
+      - name: stop_code_description
+        description: "Detailed incident outcome."
+      - name: incidents
+        description: "Incidents with a recorded number of fire engines."
+      - name: mean_pumps
+        description: "Mean number of fire engines."
+      - name: pumps_attending
+        description: "Total fire engines."
+
+  - name: rpt_q10_pumps_by_fire_property
+    description: "Q10. Fire engines per fire by property category, 2009-2026."
+    columns:
+      - name: property_category
+        description: "Property category."
+      - name: fires
+        description: "Fires with a recorded number of fire engines."
+      - name: mean_pumps
+        description: "Mean number of fire engines."
+      - name: median_pumps
+        description: "Median number of fire engines."
+
+  - name: rpt_q11_out_of_borough
+    description: "Q11. How often engines go to incidents outside the home borough of their station, 2009-2026."
+    columns:
+      - name: station_name
+        description: "Fire station."
+      - name: home_borough_name
+        description: "Derived home borough."
+      - name: home_borough_share
+        description: "Share of incidents in the station ground that are in the home borough, 0-1."
+      - name: is_home_borough_uncertain
+        description: "True if that share is below 0.6."
+      - name: mobilisations
+        description: "Number of fire engines sent."
+      - name: mobilisations_outside
+        description: "Fire engines sent to another borough."
+      - name: pct_outside
+        description: "Share sent to another borough, 0-100 %."
+
+  - name: rpt_q12_pump_order_by_type
+    description: "Q12. Vehicle types are not in the data. Shows pump order and home or other station by incident group instead."
+    columns:
+      - name: incident_group
+        description: "Fire, False Alarm or Special Service."
+      - name: pump_position
+        description: "Order of the engine at the incident."
+      - name: deployed_from_location
+        description: "Home Station, Other Station or Not recorded."
+      - name: mobilisations
+        description: "Number of fire engines sent."
+      - name: pct_of_group
+        description: "Share of the engines sent to this incident group, 0-100 %."
