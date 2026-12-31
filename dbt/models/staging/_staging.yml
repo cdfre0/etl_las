@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_incidents
+    description: One row per incident, renamed and typed. No rows removed.
+    columns:
+      - name: incident_number
+        description: Incident identifier without the '.00' that old CSV rows have.
+        data_tests: [not_null, unique]
+      - name: call_date
+        data_tests: [not_null]
+      - name: call_time
+        data_tests: [not_null]
+  - name: stg_mobilisations
+    description: One row per source row, renamed and typed. Still contains the duplicates of the source.
+    columns:
+      - name: resource_mobilisation_id
+        data_tests: [not_null]
+      - name: mobilised_at
+        data_tests: [not_null]
+      - name: arrived_at
+        data_tests: [not_null]
+  - name: stg_census_population
+    description: Residents per local authority (Census 2021, TS001).
+  - name: stg_census_deprivation
+    description: Households by deprivation (Census 2021, TS011).
+  - name: stg_census_cars
+    description: Households by car ownership (Census 2021, TS045).
+  - name: stg_census_tenure
+    description: Households by tenure (Census 2021, TS054).
+  - name: stg_deprivation_index
+    description: Average deprivation score per local authority (IoD 2025).
+  - name: stg_borough_profiles
+    description: Inner/Outer London grouping per borough.
