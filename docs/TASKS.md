@@ -19,14 +19,14 @@ then continue with tasks that don't depend on it. A blocked task stays unticked.
 
 ## Phase 0: Setup (ends with human approval)
 
-- [ ] **0.1** Python environment with pinned versions, `.env.example`, and README setup steps.
+- [x] **0.1** Python environment with pinned versions, `.env.example`, and README setup steps.
       *Check:* a clean install works.
-- [ ] **0.2** dbt project connected with key-pair login through environment variables.
+- [x] **0.2** dbt project connected with key-pair login through environment variables.
       *Check:* `dbt debug` passes.
-- [ ] **0.3** Acceptance tests for every row in SPEC section 6, and `scripts/verify.sh`.
+- [x] **0.3** Acceptance tests for every row in SPEC section 6, and `scripts/verify.sh`.
       *Check:* they run and **fail**, because nothing is built yet.
-- [ ] **0.4** Short `CLAUDE.md`, a read-only reviewer agent, and the progress files.
-- [ ] **0.5** Hook and deny rules protecting `SPEC.md`, the acceptance tests, `verify.sh` and the key.
+- [x] **0.4** Short `CLAUDE.md`, a read-only reviewer agent, and the progress files.
+- [x] **0.5** Hook and deny rules protecting `SPEC.md`, the acceptance tests, `verify.sh` and the key.
       *Check:* a test edit to a protected file is refused.
 
 **STOP. A human reviews the acceptance tests before any autonomous run.**

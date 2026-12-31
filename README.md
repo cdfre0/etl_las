@@ -1,0 +1,58 @@
+# LFB Data Warehouse
+
+A dimensional (Kimball) warehouse on London Fire Brigade open data, with a dashboard that answers
+12 questions about response times, demand and station workload.
+
+**Stack:** Python loader, Snowflake, dbt Core, Streamlit.
+
+| Document | Content |
+|---|---|
+| [`docs/SPEC.md`](docs/SPEC.md) | Requirements and definitions |
+| [`docs/TASKS.md`](docs/TASKS.md) | Work plan |
+| [`docs/data_profile.md`](docs/data_profile.md) | Facts about the source files |
+| [`docs/star_model.md`](docs/star_model.md) | Table design |
+
+## Setup
+
+You need [uv](https://docs.astral.sh/uv/) and a Snowflake account with the role `lfb_role`,
+warehouse `lfb_wh` and database `lfb_dev`.
+
+1. **Install.** uv downloads Python 3.12 if it is missing.
+
+   ```bash
+   uv sync --locked
+   ```
+
+2. **Create a key pair** outside the repo, if you do not have one.
+
+   ```bash
+   mkdir -p ~/.snowflake
+   openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out ~/.snowflake/lfb_key.p8 -nocrypt
+   openssl rsa -in ~/.snowflake/lfb_key.p8 -pubout -out ~/.snowflake/lfb_key.pub
+   chmod 600 ~/.snowflake/lfb_key.p8
+   ```
+
+   Register the public key on your user in Snowsight. Paste the text between the header and footer lines:
+
+   ```sql
+   alter user <your_user> set rsa_public_key = '<public key>';
+   ```
+
+3. **Set the connection.** Copy the template and fill in the three values.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+4. **Add the source files** under `data/raw/`. Exact names are in
+   [`docs/data_profile.md`](docs/data_profile.md) and SPEC section 2.
+
+5. **Check the connection.**
+
+   ```bash
+   uv run --env-file .env dbt debug --project-dir dbt --profiles-dir dbt
+   ```
+
+## Checks
+
+`scripts/verify.sh <phase>` runs every check up to that phase (0 to 4) and exits non-zero on any failure.
