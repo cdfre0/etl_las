@@ -1,0 +1,383 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "One row per calendar day from 2009-01-01 to 2026-12-31. Shared by both facts."
+    columns:
+      - name: date_key
+        description: "Date as YYYYMMDD. -1 = unknown date."
+        data_tests: [unique, not_null]
+      - name: full_date
+        description: "Calendar date."
+      - name: year
+        description: "Calendar year."
+      - name: quarter
+        description: "Quarter, 1 to 4."
+      - name: month
+        description: "Month number, 1 to 12."
+      - name: month_name
+        description: "Month name in English."
+      - name: year_month
+        description: "Year and month, for example 2024-03."
+      - name: iso_week
+        description: "ISO week number."
+      - name: day_of_week
+        description: "Day of the week, 1 = Monday to 7 = Sunday."
+      - name: day_name
+        description: "Day name in English."
+      - name: is_weekend
+        description: "True for Saturday and Sunday."
+
+  - name: dim_time_of_day
+    description: "One row per hour of the day. Shared by both facts."
+    columns:
+      - name: hour_key
+        description: "Hour, 0 to 23. -1 = unknown hour."
+        data_tests: [unique, not_null]
+      - name: hour_label
+        description: "Hour as a range, for example 08:00-08:59."
+      - name: day_period
+        description: "Night (0-5), Morning (6-11), Afternoon (12-17) or Evening (18-23)."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Night', 'Morning', 'Afternoon', 'Evening', 'Unknown']
+
+  - name: dim_borough
+    description: "One row per London borough with Census 2021 and deprivation figures. Linked from dim_location, so that borough figures are never repeated on ward rows."
+    columns:
+      - name: borough_key
+        description: "Surrogate key. -1 = unknown borough."
+        data_tests: [unique, not_null]
+      - name: borough_code
+        description: "Official borough code (E09...)."
+        data_tests: [unique]
+      - name: borough_name
+        description: "Borough name."
+      - name: inner_outer_london
+        description: "Inner London or Outer London, as grouped in the London Borough Profiles."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Inner London', 'Outer London', 'Unknown']
+      - name: population
+        description: "Residents, Census 2021 (TS001)."
+      - name: households
+        description: "Households, Census 2021 (TS054)."
+      - name: pct_households_no_car
+        description: "Households without a car or van, 0-100 % (Census TS045)."
+      - name: pct_social_rented
+        description: "Households renting from the council or another social landlord, 0-100 % (Census TS054)."
+      - name: pct_households_deprived
+        description: "Households deprived in at least one dimension, 0-100 % (Census TS011)."
+      - name: imd_average_score
+        description: "Average score of the 2025 Index of Multiple Deprivation. Higher = more deprived."
+
+  - name: dim_location
+    description: "One row per combination of borough and ward found in the incidents. Shared by both facts."
+    columns:
+      - name: location_key
+        description: "Surrogate key. -1 = unknown location."
+        data_tests: [unique, not_null]
+      - name: borough_key
+        description: "Link to dim_borough."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_borough')
+                field: borough_key
+      - name: borough_code
+        description: "Official borough code."
+      - name: borough_name
+        description: "Borough name."
+      - name: ward_code
+        description: "Official ward code as recorded, old and new codes mixed. Unknown if missing."
+      - name: ward_name
+        description: "Ward name, one spelling per ward code."
+
+  - name: dim_station
+    description: "One row per fire station name. Used in several roles: station ground, first pump, second pump, deployed from."
+    columns:
+      - name: station_key
+        description: "Surrogate key. -1 = unknown or not applicable."
+        data_tests: [unique, not_null]
+      - name: station_name
+        description: "Station name."
+        data_tests: [unique]
+      - name: station_code
+        description: "LFB station code, for example A27."
+      - name: is_lfb_station
+        description: "True for London Fire Brigade stations, false for neighbouring brigades."
+      - name: home_borough_key
+        description: "Borough with the most incidents in the station ground. Derived, not in the source. -1 for other brigades and for the ten stations closed in 2014."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_borough')
+                field: borough_key
+      - name: home_borough_share
+        description: "Share of incidents in the station ground that are in the home borough, 0-1. Low values mean the home borough is uncertain."
+
+  - name: dim_incident_type
+    description: "One row per combination of incident group, stop code and special service type. Shared by both facts."
+    columns:
+      - name: incident_type_key
+        description: "Surrogate key. -1 = incident without a group."
+        data_tests: [unique, not_null]
+      - name: incident_group
+        description: "Fire, False Alarm or Special Service."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Fire', 'False Alarm', 'Special Service', 'Unknown']
+      - name: stop_code_description
+        description: "Detailed outcome, for example AFA (automatic fire alarm) or Primary Fire."
+      - name: special_service_type
+        description: "Kind of special service. Not applicable for fires and false alarms."
+
+  - name: dim_property
+    description: "One row per property type. Shared by both facts."
+    columns:
+      - name: property_key
+        description: "Surrogate key. -1 = unknown property."
+        data_tests: [unique, not_null]
+      - name: property_category
+        description: "Property category, for example Dwelling or Outdoor."
+      - name: property_type
+        description: "Detailed property type."
+
+  - name: dim_delay_code
+    description: "One row per reason for a delayed fire engine."
+    columns:
+      - name: delay_code_key
+        description: "Surrogate key. -1 = no delay code recorded, which is not the same as no delay."
+        data_tests: [unique, not_null]
+      - name: delay_code_id
+        description: "LFB delay code."
+      - name: delay_description
+        description: "Delay reason."
+      - name: is_delayed
+        description: "False for code 12, Not held up. Empty when no code was recorded."
+
+  - name: dim_mobilisation_type
+    description: "Junk dimension that combines three small flags about a mobilisation."
+    columns:
+      - name: mobilisation_type_key
+        description: "Surrogate key. -1 = unknown."
+        data_tests: [unique, not_null]
+      - name: plus_code
+        description: "Initial, add (addition to the first attendance) or rca (running call)."
+      - name: plus_code_description
+        description: "Meaning of the plus code."
+      - name: deployed_from_location
+        description: "Whether the engine came from its Home Station or an Other Station."
+      - name: performance_reporting
+        description: "1st pump, 2nd pump, or Not used for later pumps."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['1st pump', '2nd pump', 'Not used', 'Unknown']
+
+  - name: fct_incident
+    description: "One row per incident: a 999 call that LFB responded to or logged."
+    columns:
+      - name: incident_number
+        description: "Incident identifier, also the link to fct_mobilisation."
+        data_tests: [unique, not_null]
+      - name: call_date_key
+        description: "Date of the call."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: call_hour_key
+        description: "Hour of the call."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_time_of_day')
+                field: hour_key
+      - name: incident_type_key
+        description: "Type of incident."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_incident_type')
+                field: incident_type_key
+      - name: property_key
+        description: "Type of property."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_property')
+                field: property_key
+      - name: location_key
+        description: "Borough and ward of the incident."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: ground_station_key
+        description: "Station ground the incident is in."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_key
+      - name: first_pump_station_key
+        description: "Station the first fire engine came from."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_key
+      - name: second_pump_station_key
+        description: "Station the second fire engine came from. -1 when there was none."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_key
+      - name: address_qualifier
+        description: "How precise the recorded address is."
+      - name: postcode_district
+        description: "Postcode district, for example N2."
+      - name: first_pump_attendance_seconds
+        description: "Seconds until the first fire engine arrived. Capped at 1200 by LFB. Average it, never sum it."
+      - name: second_pump_attendance_seconds
+        description: "Seconds until the second fire engine arrived. Capped at 1200 by LFB."
+      - name: num_stations_with_pumps_attending
+        description: "Number of stations that sent fire engines."
+      - name: num_pumps_attending
+        description: "Number of fire engines that attended."
+      - name: pump_count
+        description: "Number of fire engines counted by LFB over the whole incident."
+      - name: pump_minutes_rounded
+        description: "Minutes spent by fire engines, rounded up to at least 60."
+      - name: notional_cost_gbp
+        description: "Notional cost in pounds: fire engine hours times the yearly hourly rate."
+      - name: num_calls
+        description: "Number of emergency calls about the incident."
+      - name: mobilisation_count
+        description: "Number of rows in fct_mobilisation for this incident. Can be 0."
+      - name: has_mobilisation_records
+        description: "True if fct_mobilisation has rows for this incident."
+      - name: is_pump_minutes_outlier
+        description: "True if the time is over 24 hours per fire engine, which is probably an error."
+
+  - name: fct_mobilisation
+    description: "One row per fire engine sent to an incident."
+    columns:
+      - name: resource_mobilisation_id
+        description: "Mobilisation identifier."
+        data_tests: [unique, not_null]
+      - name: incident_number
+        description: "Incident the engine was sent to. Not every one exists in fct_incident."
+      - name: resource_code
+        description: "Fire engine identifier, for example A392."
+      - name: mobilised_date_key
+        description: "Date the engine was sent."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: call_hour_key
+        description: "Hour of the emergency call."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_time_of_day')
+                field: hour_key
+      - name: deployed_from_station_key
+        description: "Station the engine came from."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_key
+      - name: ground_station_key
+        description: "Station ground of the incident."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_station')
+                field: station_key
+      - name: incident_type_key
+        description: "Type of incident."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_incident_type')
+                field: incident_type_key
+      - name: property_key
+        description: "Type of property."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_property')
+                field: property_key
+      - name: location_key
+        description: "Borough and ward of the incident."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: delay_code_key
+        description: "Reason for a delay."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_delay_code')
+                field: delay_code_key
+      - name: mobilisation_type_key
+        description: "Plus code, home or other station, and pump role."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_mobilisation_type')
+                field: mobilisation_type_key
+      - name: pump_order
+        description: "Order of the engine at the incident, 1 = first."
+      - name: mobilised_at
+        description: "Time the engine was sent. No seconds from 2025 on."
+      - name: arrived_at
+        description: "Time the engine arrived. No seconds from 2025 on."
+      - name: left_at
+        description: "Time the engine left the scene."
+      - name: turnout_time_seconds
+        description: "Seconds between the order and leaving the station."
+      - name: travel_time_seconds
+        description: "Seconds spent driving to the incident."
+      - name: attendance_time_seconds
+        description: "Turnout plus travel. Capped at 1200 by LFB."
+      - name: on_scene_seconds
+        description: "Seconds between arriving and leaving."
+      - name: mobilisation_count
+        description: "Always 1, so that engines can be summed in BI tools."
+      - name: has_incident_record
+        description: "False if the incident is missing from the incident files."
+      - name: is_zero_attendance
+        description: "True if the attendance time is 0 seconds, which is suspicious."
