@@ -49,7 +49,7 @@ then continue with tasks that don't depend on it. A blocked task stays unticked.
       *Check:* row counts equal raw; no non-empty date fails to parse.
 - [x] **2.2** Curated incidents, mobilisations and stations. Handle anomalies A1-A16 from the profile.
       *Check:* 2,883,026 unique mobilisations; 9,976 without an incident.
-- [ ] **2.3** Curated borough table from Census, IMD and Borough Profiles.
+- [x] **2.3** Curated borough table from Census, IMD and Borough Profiles.
       *Check:* 33 rows, no missing figures, population matches TS001.
 - [ ] **2.4** Dimensions, each with a `-1` row. *Check:* keys unique and not null.
 - [ ] **2.5** `fct_incident` and `fct_mobilisation`. *Check:* row counts and relationships pass.
