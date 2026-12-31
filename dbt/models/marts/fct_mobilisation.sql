@@ -20,7 +20,7 @@ select
     m.turnout_time_seconds,
     m.travel_time_seconds,
     m.attendance_time_seconds,
-    datediff(second, m.arrived_at, m.left_at) as on_scene_seconds,
+    m.on_scene_seconds,
     1 as mobilisation_count,
     m.has_incident_record,
     m.is_zero_attendance

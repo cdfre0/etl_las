@@ -2,6 +2,26 @@
 
 Newest entry first. Each entry says what changed, which check ran, and its real output.
 
+## 2026-12-31: Phase 2, dbt models
+
+**Done:** 8 staging views, 4 curated tables, 9 dimensions and 2 facts, all described and tested.
+
+```
+== dbt build
+Done. PASS=121 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=121
+== Phase 1 acceptance tests
+25 passed, 2 warnings in 13.41s
+== Phase 2 acceptance tests
+51 passed, 2 warnings in 12.41s
+RESULT: PASSED (phase 2)
+```
+
+**Reviewer:** compared both facts with raw row by row. It found one real error that all tests had missed:
+mobilisation times are GMT, incident times are London time. It also found one misspelled ward name. Both are
+fixed, and a new test guards the dates. Dates that disagree fell from about 59,000 to 774, all around midnight.
+
+**Next:** Phase 3, the 12 questions.
+
 ## 2026-12-31: Phase 1, raw data
 
 **Done:** one loader for all sources, and eight tables in `raw`: 2,044,056 incidents, 2,889,263 mobilisations,

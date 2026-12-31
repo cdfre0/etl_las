@@ -35,3 +35,8 @@
         else to_date({{ column }}, 'YYYY-MM-DD HH24:MI:SS')
     end
 {%- endmacro %}
+
+{# LFB records mobilisation times in GMT all year, but incident times in London local time. #}
+{% macro gmt_to_london(column) -%}
+    convert_timezone('UTC', 'Europe/London', {{ column }})
+{%- endmacro %}

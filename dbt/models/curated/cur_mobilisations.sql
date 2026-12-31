@@ -22,6 +22,7 @@ select
     m.turnout_time_seconds,
     m.travel_time_seconds,
     m.attendance_time_seconds,
+    m.on_scene_seconds,
     m.deployed_from_station_name,
     coalesce(m.deployed_from_location, 'Not recorded') as deployed_from_location,
     m.pump_order,

@@ -1,11 +1,14 @@
 -- One row per incident, cleaned. Anomaly numbers (A1-A16) refer to docs/data_profile.md section 7.
 with ward_names as (
     -- A5: the same ward is spelled in several ways. Keep the most frequent spelling.
-    select ward_code, initcap(ward_name) as ward_name
+    -- For one ward the most frequent spelling is a typo, so it is corrected here.
+    select ward_code, replace(initcap(ward_name), 'Shirly South', 'Shirley South') as ward_name
     from {{ ref('stg_incidents') }}
     where ward_code is not null and ward_name is not null
     group by 1, 2
-    qualify row_number() over (partition by ward_code order by count(*) desc, initcap(ward_name)) = 1
+    qualify row_number() over (
+        partition by ward_code order by count(*) desc, max(ward_name)
+    ) = 1
 )
 
 select

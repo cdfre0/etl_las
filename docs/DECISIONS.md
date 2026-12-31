@@ -2,6 +2,29 @@
 
 Choices the spec left open, with the reason. Newest first.
 
+## 2026-12-31: Phase 2
+
+- **Strict parsing.** Staging stops with an error if a value has an unexpected format. The alternative, turning
+  it into NULL, would hide problems.
+- **Mobilisation times are converted from GMT to London time.** LFB records them in GMT all year, while incident
+  times are local. In summer they were an hour behind, so 58,955 calls just after midnight had the previous
+  day's date. The reviewer found this; the tests had not. A new dbt test compares both dates. Time on scene is
+  calculated before converting, so jobs during a clock change stay correct.
+- **One ward name is corrected by hand:** "Shirly South" is a typo for "Shirley South", but is the more frequent
+  spelling in the source.
+- **London stations are recognised by their code** (A, E, F, G or H plus two digits). `star_model.md` suggested
+  "any 3-character code", but that would include Epsom (`S17`) and Staines (`N28`). The data has a clear gap:
+  London stations have over 2,000 mobilisations each, the others 12 or fewer.
+- **Ten stations closed in 2014 have no home borough:** Belsize, Bow, Clerkenwell, Downham, Kingsland,
+  Knightsbridge, Silvertown, Southwark, Westminster and Woolwich. LFB's files have no station ground for them, so
+  it cannot be derived. They are left out of Q11 rather than guessed.
+- **Incidents without a ward keep their borough.** 744 incidents have a borough but no ward. They get an
+  "Unknown ward" row, so borough totals stay complete.
+- **Incidents without a group use the `-1` row** (175 rows), as planned in `data_profile.md` (A9).
+- **Duplicate mobilisations:** repeated rows differ only in borough and ward columns that we don't use, so
+  keeping the first copy loses nothing.
+- **Borough names come from the Census**, because LFB's are in capitals or oddly cased ("City Of london").
+
 ## 2026-12-31: Phase 1
 
 - **Q12 cannot be answered from this data (task 1.5).** The only possible hint of a vehicle type is the

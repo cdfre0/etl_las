@@ -362,11 +362,11 @@ models:
       - name: pump_order
         description: "Order of the engine at the incident, 1 = first."
       - name: mobilised_at
-        description: "Time the engine was sent. No seconds from 2025 on."
+        description: "London local time the engine was sent. No seconds from 2025 on."
       - name: arrived_at
-        description: "Time the engine arrived. No seconds from 2025 on."
+        description: "London local time the engine arrived. No seconds from 2025 on."
       - name: left_at
-        description: "Time the engine left the scene."
+        description: "London local time the engine left the scene."
       - name: turnout_time_seconds
         description: "Seconds between the order and leaving the station."
       - name: travel_time_seconds
