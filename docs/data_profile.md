@@ -179,4 +179,4 @@ After normalising `IncidentNumber` (trim, strip `.0…`):
 | A13 | 2023-12-31 missing from incidents | 1 day (550 mobilisations) | Keep mobilisations; incident-derived FKs = `-1` |
 | A14 | Orphan mobilisations / incidents without mobilisations | 9,976 / 150,958 | Keep both (left joins + flags) |
 | A15 | `DateAndTimeReturned` empty after mid-2017 | 66 % | Keep as nullable attribute, no measure built on it |
-| A16 | Attendance times capped at 1,200 s by LFB | n/a | Documented limitation: averages are of capped values |
+| A16 | Attendance times capped at 1,200 s by LFB | n/a | Documented limitation: averages are slightly too low. Longer times seem to be left out, not cut to 1,200: only 27 incidents have exactly 1,200 s |

@@ -16,7 +16,7 @@ data/raw/*.csv|xlsx ──load_raw (Python)──► raw ──► staging ─�
 | `curated` | tables | clean & conform: de-duplicate, trim, standardise names, fix anomalies, add quality flags, link mobilisations to incidents. | Business-ready, trusted data. Heavy logic runs once and is stored. |
 | `marts` | tables | star schema: dimensions with surrogate keys + 2 fact tables, and one or more `rpt_` tables per question. | Fast, simple queries for BI / analysts. |
 
-**Idempotency:** `load_raw` truncates and reloads each `raw` table inside one transaction, and
+**Idempotency:** `load_raw` fills a temporary table, checks the row counts and then replaces the `raw` table in one statement, and
 dbt rebuilds the downstream tables. Re-running the pipeline therefore always gives the same result and never duplicates rows.
 
 ### dbt models
@@ -88,7 +88,7 @@ dbt rebuilds the downstream tables. Re-running the pipeline therefore always giv
 | `has_incident_record` | bool | data-quality flag (false for orphan mobilisations) |
 | `is_zero_attendance` | bool | data-quality flag |
 
-**Why two facts and not one?** They have **different grains**: one incident has 0…951 pumps.
+**Why two facts and not one?** They have **different grains**: one incident has 0 to 14 mobilisation rows.
 Putting mobilisation measures on the incident row (or vice versa) would either lose detail or
 double-count incident measures such as cost and number of calls. Two facts that share dimensions form a
 **constellation**, and we compare them by *drilling across*: aggregate each fact separately
@@ -319,7 +319,7 @@ Answers are in [`FINDINGS.md`](FINDINGS.md). Every column is described in `dbt/m
 |---|---|---|
 | Q1 | `rpt_q01_attendance_by_borough_year`, `rpt_q01_attendance_trend` | `fct_incident` |
 | Q2 | `rpt_q02_target_by_area` | `fct_incident` |
-| Q3 | `rpt_q03_delay_reasons` | `fct_mobilisation` |
+| Q3 | `rpt_q03_delay_reasons`, `rpt_q03_delay_reasons_by_engine` | `fct_mobilisation` |
 | Q4 | `rpt_q04_hourly_profile` | `fct_incident` |
 | Q5 | `rpt_q05_seasonality` | `fct_incident` |
 | Q6 | `rpt_q06_station_load_by_hour`, `rpt_q06_station_peak_vs_night` | `fct_mobilisation` |

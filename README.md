@@ -19,7 +19,8 @@ A dimensional (Kimball) warehouse on London Fire Brigade open data, with a dashb
 ## Setup
 
 You need [uv](https://docs.astral.sh/uv/) and a Snowflake account with the role `lfb_role`,
-warehouse `lfb_wh` and database `lfb_dev`.
+warehouse `lfb_wh`, database `lfb_dev` and an empty schema `lfb_dev.raw`. The role needs all privileges
+on that schema, and `create schema` on the database.
 
 1. **Install.** uv downloads Python 3.12 if it is missing.
 

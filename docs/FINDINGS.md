@@ -22,6 +22,8 @@ Answers to the 12 questions in the brief. Each number comes from the table named
 - Over 2011-2025, 15 boroughs trend slower and 18 faster. The clearest slowdowns are Camden (+2.1 s per year)
   and Havering (+1.8 s per year). Sutton improved most, from 361 s to 321 s.
 - In 2025 Kensington and Chelsea was fastest (277 s) and Hillingdon slowest (386 s).
+- The slow cases got slower too. The 90th percentile, the time that one in ten incidents exceeds, was higher in 2025 than
+  in 2021 in all 33 boroughs. In 2025 it ran from 411 s in the City of London to 576 s in Havering.
 
 **Limitation:** a straight line describes these ups and downs poorly. It fits best in Sutton (R² 0.87), Barnet, Havering
 and Camden (about 0.5 each). 2020 and 2021 were also unusual because of the pandemic.
@@ -38,29 +40,30 @@ and Camden (about 0.5 each). 2020 and 2021 were also unusual because of the pand
 Haringey and Newham in Inner London. Another official grouping differs.
 
 ### Q3: What causes delays, and how much travel time do they add?
-*`rpt_q03_delay_reasons`*
+*`rpt_q03_delay_reasons`, `rpt_q03_delay_reasons_by_engine`*
 
 **Traffic is the most common recorded reason, and a wrong or incomplete address costs the most time.**
 
-| Reason | Share of recorded delays | Extra travel time |
-|---|---:|---:|
-| Traffic, roadworks, etc. | 50.6 % | +15 s |
-| Traffic calming measures | 16.3 % | -4 s |
-| Address incomplete or wrong | 14.0 % | +91 s |
-| Arrived but held up, other reason | 7.0 % | +47 s |
-| Radio or mobilising problems | 3.6 % | -18 s |
-| On outside duty | 3.5 % | +35 s |
-| Weather | 2.6 % | +12 s |
-| Equipment defect | 1.2 % | +20 s |
-| At drills | 1.0 % | -28 s |
+| Reason | Share of recorded delays | Extra travel time, 1st engine | 2nd engine |
+|---|---:|---:|---:|
+| Traffic, roadworks, etc. | 50.6 % | +18 s | +11 s |
+| Traffic calming measures | 16.3 % | -2 s | -3 s |
+| Address incomplete or wrong | 14.0 % | +95 s | +97 s |
+| Arrived but held up, other reason | 7.0 % | +53 s | +22 s |
+| Radio or mobilising problems | 3.6 % | -21 s | +7 s |
+| On outside duty | 3.5 % | +47 s | +7 s |
+| Weather | 2.6 % | +21 s | +12 s |
+| Equipment defect | 1.2 % | +4 s | +73 s |
+| At drills | 1.0 % | -16 s | -30 s |
 
 Traffic calming shows no extra travel time compared with the baseline. Traffic and roadworks show a small one.
 
 **Limitations**
-- **The comparison understates delays.** 99.8 % of trips with a code took over 6 minutes, including those marked
-  "Not held up". So late trips are compared with other late trips, not with normal ones.
-- **Many late trips have no reason.** 2,149,401 mobilisations have no code and are left out. Of these, 439,409 took over
-  6 minutes, which is 38 % of all late trips.
+- **The comparison understates delays.** LFB records a code, including "Not held up", almost only for first engines that
+  take over 6 minutes and second engines that take over 8. So late trips are compared with other late trips, not
+  with normal ones. First and second engines are compared separately, because their limits differ.
+- 2,149,401 mobilisations have no code and are left out. Most were not late by this rule, or were third or later engines,
+  which almost never get a code.
 - Roadworks cannot be isolated, because the source puts them in one code with traffic.
 
 ## Group B: time patterns
@@ -95,8 +98,8 @@ Traffic calming shows no extra travel time compared with the baseline. Traffic a
   and night (1.9 times). Biggin Hill has the largest (3.7 times).
 - Incidents need about the same number of engines at any time: 1.52 to 1.58 on average per six-hour period.
 
-**Limitation:** this covers 2015-2025, after ten stations closed in 2014. "Peak" is each station's busiest six-hour
-period, and night is 00:00-05:59.
+**Limitation:** this covers 2015-2025, after ten stations closed in 2014. The day is split into four fixed
+periods of six hours. "Peak" is each station's busiest one, and night is 00:00-05:59.
 
 ## Group C: boroughs and Census data
 

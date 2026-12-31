@@ -255,9 +255,9 @@ models:
       - name: postcode_district
         description: "Postcode district, for example N2."
       - name: first_pump_attendance_seconds
-        description: "Seconds until the first fire engine arrived. Capped at 1200 by LFB. Average it, never sum it."
+        description: "Seconds until the first fire engine arrived. The source has no values above 1200. Average it, never sum it."
       - name: second_pump_attendance_seconds
-        description: "Seconds until the second fire engine arrived. Capped at 1200 by LFB."
+        description: "Seconds until the second fire engine arrived. The source has no values above 1200."
       - name: num_stations_with_pumps_attending
         description: "Number of stations that sent fire engines."
       - name: num_pumps_attending
@@ -372,7 +372,7 @@ models:
       - name: travel_time_seconds
         description: "Seconds spent driving to the incident."
       - name: attendance_time_seconds
-        description: "Turnout plus travel. Capped at 1200 by LFB."
+        description: "Turnout plus travel. The source has no values above 1200."
       - name: on_scene_seconds
         description: "Seconds between arriving and leaving."
       - name: mobilisation_count

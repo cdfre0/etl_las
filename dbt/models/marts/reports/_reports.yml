@@ -15,7 +15,7 @@ models:
       - name: incidents
         description: "Number of incidents."
       - name: mean_attendance_seconds
-        description: "Mean attendance time of the first fire engine, in seconds. Source values are capped at 1200."
+        description: "Mean attendance time of the first fire engine, in seconds. The source has no values above 1200."
       - name: p90_attendance_seconds
         description: "90th percentile of the attendance time, in seconds."
 
@@ -78,6 +78,24 @@ models:
         description: "Mean travel time minus that of Not held up."
       - name: pct_of_delays
         description: "Share of all recorded delays, 0-100 %."
+
+  - name: rpt_q03_delay_reasons_by_engine
+    description: "Q3. Extra travel time per delay reason for first and second engines, each compared with its own Not held up trips."
+    columns:
+      - name: engine
+        description: "1st engine or 2nd engine."
+      - name: delay_code_id
+        description: "LFB delay code."
+      - name: delay_description
+        description: "Delay reason."
+      - name: is_delayed
+        description: "False for Not held up."
+      - name: mobilisations
+        description: "Number of fire engines sent."
+      - name: mean_travel_seconds
+        description: "Mean travel time in seconds."
+      - name: extra_travel_seconds
+        description: "Mean travel time minus that of Not held up for the same engine."
 
   - name: rpt_q04_hourly_profile
     description: "Q4. Incidents by hour for all incidents, dwelling fires and false alarms, 2009-2026."
@@ -207,7 +225,7 @@ models:
       - name: incidents
         description: "Incidents with an attendance time."
       - name: mean_attendance_seconds
-        description: "Mean attendance time of the first fire engine, in seconds. Source values are capped at 1200."
+        description: "Mean attendance time of the first fire engine, in seconds. The source has no values above 1200."
 
   - name: rpt_borough_correlations
     description: "Q7-Q9. Correlation over boroughs, with and without the City of London, and within Inner and Outer London."

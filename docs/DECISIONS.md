@@ -12,6 +12,9 @@ Choices the spec left open, with the reason. Newest first.
 - **The deploy script tests the app inside Snowflake.** The command `execute streamlit` reports success even for an app
   that crashes (I tried it with a broken one). So the script also runs the page in a temporary procedure, and stops on any
   error.
+- **Q3 is split into first and second engines.** The final review found the rule behind the delay codes: first engines get
+  one after 6 minutes, second engines after 8, later engines almost never. Mixing them compared unequal groups. Each
+  group now has its own baseline. The main result stays: a wrong address costs about 95 s in both.
 - **The app has its own schema, `app`,** so `marts` contains only data.
 - **Streamlit is fixed at 1.52.2 in Snowflake,** the newest version listed there. The project uses a newer one locally.
 - **Q7-Q9 hide the City of London by default.** Its extreme rate would squeeze all other boroughs together. A checkbox
@@ -19,7 +22,7 @@ Choices the spec left open, with the reason. Newest first.
 
 ## 2026-12-31: Phase 3
 
-- **For the owner: the Q3 baseline is weaker than the spec assumed.** The spec compares delays with code 12, "Not held
+- **For the owner: the Q3 baseline is weaker than the spec assumed.** (Phase 4 adds the exact rule.) The spec compares delays with code 12, "Not held
   up". It turns out that 99.8 % of trips with *any* code, including this one, took over 6 minutes. Codes seem to be
   recorded only for late arrivals. The approved definition is kept, and the finding says that it understates
   delays. Comparing with trips without a code would overstate them, because those are mostly on time.

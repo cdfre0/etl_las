@@ -14,6 +14,7 @@ BLUE_STEPS = ["#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
 AREA_COLOURS = alt.Scale(domain=["Inner London", "Outer London"], range=[BLUE, ORANGE])
 CITY = "City of London"
 ALL, NO_CITY = "All 33 boroughs", "Without City of London"
+TRAFFIC, ADDRESS = "Traffic, roadworks, etc", "Address incomplete/wrong"
 INNER, OUTER = "Inner London without City", "Outer London"
 
 st.set_page_config(page_title="London Fire Brigade", layout="wide")
@@ -140,8 +141,8 @@ st.markdown(
     "Incidents and fire engines from January 2009 to September 2026, combined with Census 2021, "
     "deprivation and borough data.")
 st.info(
-    "**Attendance time** is the time until the first fire engine arrives. The source has no "
-    "times above 1,200 seconds (20 minutes). Longer ones seem to be missing, so averages are slightly too low. "
+    "**Attendance time** is the time until the first fire engine arrives. It is capped "
+    "at 1,200 seconds (20 minutes): longer times seem to be left out of the source, so averages are slightly too low. "
     "7.4 % of incidents have no attendance time and are left out of Q1, Q2 and Q9.")
 
 tab_a, tab_b, tab_c, tab_d = st.tabs(
@@ -158,19 +159,24 @@ with tab_a:
              f"London's mean was {london[2011]:.0f} s in 2011, {london[2015]:.0f} s in 2015, "
              f"{london[2020]:.0f} s in 2020 and {london[2025]:.0f} s in 2025. "
              f"From 2021 to 2025, {(trend.slope_5_years > 0).sum()} of 33 boroughs trend slower.")
-    borough = st.selectbox("Borough", sorted(yearly.borough_name.unique()),
-                             index=sorted(yearly.borough_name.unique()).index("Camden"))
+    p90 = yearly.pivot(index="borough_name", columns="year", values="p90_attendance_seconds")
+    st.markdown(f"The slow cases got slower too: the 90th percentile, the time that one in ten incidents exceeds, "
+                f"was higher in 2025 than in 2021 in {(p90[2025] > p90[2021]).sum()} of 33 boroughs.")
+    names = sorted(yearly.borough_name.unique())
+    borough = st.selectbox("Borough", names, index=names.index("Camden"))
+    chosen_years = yearly[yearly.borough_name == borough]
     compared = pd.concat([
-        yearly[yearly.borough_name == borough][["year", "mean_attendance_seconds"]]
-        .assign(series="Selected borough"),
-        london.rename("mean_attendance_seconds").reset_index().assign(series="London")])
+        chosen_years[["year", column]].rename(columns={column: "seconds"}).assign(series=label)
+        for column, label in (("mean_attendance_seconds", "Borough, mean"),
+                              ("p90_attendance_seconds", "Borough, 90th percentile"))
+    ] + [london.rename("seconds").reset_index().assign(series="London, mean")])
     st.altair_chart(lines(
         compared, year_axis(),
-        alt.Y("mean_attendance_seconds:Q", title="Mean attendance time (s)",
-              scale=alt.Scale(zero=False)),
-        "series", alt.Scale(domain=["Selected borough", "London"], range=[BLUE, ORANGE]),
+        alt.Y("seconds:Q", title="Attendance time (s)", scale=alt.Scale(zero=False)),
+        "series", alt.Scale(domain=["Borough, mean", "London, mean", "Borough, 90th percentile"],
+                            range=[BLUE, ORANGE, AQUA]),
         [alt.Tooltip("series", title="Area"), alt.Tooltip("year", title="Year"),
-         alt.Tooltip("mean_attendance_seconds", title="Seconds", format=".0f")]))
+         alt.Tooltip("seconds", title="Seconds", format=".0f")]))
     period = st.radio("Trend per borough", ["2011-2025", "2021-2025"], horizontal=True)
     slope = "slope_15_years" if period == "2011-2025" else "slope_5_years"
     st.altair_chart(bars(
@@ -206,25 +212,32 @@ with tab_a:
     delays = load("rpt_q03_delay_reasons")
     reasons = delays[delays.extra_travel_seconds.notna()].copy()
     named = reasons.set_index("delay_description")
-    traffic, address = named.loc["Traffic, roadworks, etc"], named.loc["Address incomplete/wrong"]
+    traffic = named.loc[TRAFFIC]
+    by_engine = load("rpt_q03_delay_reasons_by_engine")
+    extra = by_engine.set_index(["engine", "delay_description"]).extra_travel_seconds
     question(3, "What causes delays, and how much travel time do they add?",
-             f"**Traffic is the most common recorded reason ({traffic.pct_of_delays:.0f} %), and a wrong "
-             f"or incomplete address costs the most time ({address.extra_travel_seconds:+.0f} s).** "
-             f"Traffic adds {traffic.extra_travel_seconds:.0f} s.")
+             f"**Traffic is the most common recorded reason ({traffic.pct_of_delays:.0f} %), and a wrong or incomplete "
+             f"address costs the most time ({extra['1st engine', ADDRESS]:+.0f} s for the first engine, "
+             f"{extra['2nd engine', ADDRESS]:+.0f} s for the second).** Traffic adds "
+             f"{extra['1st engine', TRAFFIC]:.0f} s and {extra['2nd engine', TRAFFIC]:.0f} s.")
     left, right = st.columns(2)
     tips = [alt.Tooltip("delay_description", title="Reason"),
             alt.Tooltip("mobilisations", title="Engines", format=","),
-            alt.Tooltip("pct_of_delays", title="Share of delays (%)", format=".1f"),
-            alt.Tooltip("extra_travel_seconds", title="Extra seconds", format="+.1f")]
+            alt.Tooltip("pct_of_delays", title="Share of delays (%)", format=".1f")]
+    left.markdown("**How often**")
     left.altair_chart(bars(reasons, "pct_of_delays", "delay_description",
-                           "Share of delays (%)", tips))
-    right.altair_chart(bars(reasons, "extra_travel_seconds", "delay_description",
-                            "Extra travel time compared with 'Not held up' (s)", tips, "+.0f"))
-    no_reason = 100 * delays[delays.delay_code_id.isna()].late_mobilisations.sum() / delays.late_mobilisations.sum()
-    limitation("this understates delays. Codes are recorded almost only for engines that took over "
-               "6 minutes, so late trips are compared with other late trips. "
-               f"{delays[delays.delay_code_id.isna()].mobilisations.sum():,.0f} trips without a code are "
-               f"left out, including {no_reason:.0f} % of all late trips. "
+                           "Share of recorded delays (%)", tips))
+    engine = right.radio("**Extra time for**", ["1st engine", "2nd engine"], horizontal=True)
+    one_engine = by_engine[(by_engine.engine == engine) & by_engine.extra_travel_seconds.notna()]
+    right.altair_chart(bars(one_engine, "extra_travel_seconds", "delay_description",
+                            "Extra travel time compared with 'Not held up' (s)",
+                            [alt.Tooltip("delay_description", title="Reason"),
+                             alt.Tooltip("mobilisations", title="Engines", format=","),
+                             alt.Tooltip("extra_travel_seconds", title="Extra seconds", format="+.1f")],
+                            "+.0f"))
+    limitation("this understates delays. LFB records a code, including 'Not held up', almost only for first engines "
+               "over 6 minutes and second engines over 8, so late trips are compared with other late trips. "
+               f"{delays[delays.delay_code_id.isna()].mobilisations.sum():,.0f} trips without a code are left out. "
                "Roadworks cannot be isolated, because they share a code with traffic.")
     data_table(delays)
 
@@ -287,7 +300,7 @@ with tab_b:
     chosen = load_by_hour.groupby(["call_hour", "hour_label"], as_index=False).pumps_per_day.sum()
     per_period = chosen.assign(period=chosen.call_hour // 6).groupby("period").pumps_per_day.sum() / 6
     one, two, three = st.columns(3)
-    one.metric("Engines per hour, busiest six hours", f"{per_period.max():.2f}")
+    one.metric("Engines per hour, busiest period", f"{per_period.max():.2f}")
     two.metric("Engines per hour, night (0:00-5:59)", f"{per_period[0]:.2f}")
     three.metric("Engines attending per incident", f"{ground.pumps_attending.sum() / ground.incidents_with_pumps.sum():.2f}")
     st.altair_chart(alt.Chart(chosen).mark_bar(size=18, cornerRadiusEnd=4, color=BLUE).encode(
@@ -296,7 +309,8 @@ with tab_b:
         tooltip=[alt.Tooltip("hour_label", title="Hour"),
                  alt.Tooltip("pumps_per_day", title="Engines per day", format=".2f")],
     ).properties(height=300))
-    limitation("covers 2015-2025, after ten stations closed in 2014. Engines sent are counted for the station "
+    limitation("covers 2015-2025, after ten stations closed in 2014. The day is split into four fixed periods of six "
+               "hours, starting at midnight; the busiest one is shown. Engines sent are counted for the station "
                "that sends them; engines per incident for the area where the incident happened.")
     data_table(peak)
 
@@ -328,7 +342,7 @@ with tab_c:
     question(8, "Do boroughs with more social housing have more dwelling fires?",
              f"**Yes, the link is strong.** The correlation is {correlation(8, ALL)} with the City of London and "
              f"{correlation(8, NO_CITY)} without it. Part of it is a difference between Inner and Outer London: within "
-             f"Outer London it is {correlation(8, OUTER)}, within Inner London only {correlation(8, INNER)}.")
+             f"Outer London it is {correlation(8, OUTER)}, within Inner London without the City only {correlation(8, INNER)}.")
     st.altair_chart(scatter(boroughs("rpt_q08_social_housing"), "pct_social_rented",
                             "Households in social housing (%)", "dwelling_fires_per_1000_households",
                             "Dwelling fires per 1,000 households per year"))
@@ -340,7 +354,7 @@ with tab_c:
     question(9, "Which boroughs have the fewest cars, and does that affect attendance time?",
              f"**Fewer cars go together with faster arrival, but location probably explains much of it.** The "
              f"correlation is {correlation(9, ALL)} with the City of London and {correlation(9, NO_CITY)} without it, but "
-             f"only {correlation(9, INNER)} within Inner London and {correlation(9, OUTER)} within Outer London.")
+             f"only {correlation(9, INNER)} within Inner London (without the City) and {correlation(9, OUTER)} within Outer London.")
     st.altair_chart(scatter(boroughs("rpt_q09_car_ownership"), "pct_households_no_car",
                             "Households without a car (%)", "mean_attendance_seconds",
                             "Mean attendance time (s)",
@@ -414,12 +428,15 @@ with tab_d:
     order = load("rpt_q12_pump_order_by_type")
     question(12, "Which vehicle types are sent to which incidents?",
              "**The data cannot answer this.** It covers fire engines (pumps) only and has no vehicle type "
-             "that separates pumps, aerials and rescue units. The chart shows what the data does contain: "
-             "the order in which engines arrived.")
+             "that separates pumps, aerials and rescue units. The charts show what the data does contain: "
+             "the order in which engines arrived, and how many came from another station than their own "
+             f"(about {100 * order[order.deployed_from_location == 'Other Station'].mobilisations.sum() / order.mobilisations.sum():.0f} % for every type of incident).")
+    left, right = st.columns([3, 2])
     positions = ["1st", "2nd", "3rd", "4th or later"]
     by_position = order.groupby(["incident_group", "pump_position"], as_index=False).pct_of_group.sum()
     by_position["rank"] = by_position.pump_position.map(positions.index)
-    st.altair_chart(alt.Chart(by_position).mark_bar(size=22, stroke="white", strokeWidth=2).encode(
+    left.markdown("**Order of arrival**")
+    left.altair_chart(alt.Chart(by_position).mark_bar(size=22, stroke="white", strokeWidth=2).encode(
         x=alt.X("pct_of_group:Q", title="Share of engines sent (%)", scale=alt.Scale(domain=[0, 100]),
                 axis=alt.Axis(tickCount=5)),
         y=alt.Y("incident_group:N", title=None),
@@ -431,4 +448,11 @@ with tab_d:
                  alt.Tooltip("pump_position", title="Engine"),
                  alt.Tooltip("pct_of_group", title="Share (%)", format=".1f")],
     ).properties(height=alt.Step(40)))
+    origin = order[order.deployed_from_location == "Other Station"].groupby(
+        "incident_group", as_index=False).pct_of_group.sum()
+    right.markdown("**Sent from another station**")
+    right.altair_chart(bars(origin, "pct_of_group", "incident_group", "Share of engines sent (%)",
+                            [alt.Tooltip("incident_group", title="Incident"),
+                             alt.Tooltip("pct_of_group", title="From another station (%)", format=".1f")],
+                            step=40))
     data_table(order)
