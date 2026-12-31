@@ -17,3 +17,17 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Private keys (must never be committed)
+*.p8
+*.pem
+
+# Python environment
+.venv/
+.pytest_cache/
+
+# Local Claude Code settings (shared ones are in .claude/settings.json)
+.claude/settings.local.json
+
+# Streamlit secrets
+.streamlit/secrets.toml
