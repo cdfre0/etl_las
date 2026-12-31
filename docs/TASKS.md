@@ -52,7 +52,7 @@ then continue with tasks that don't depend on it. A blocked task stays unticked.
 - [x] **2.3** Curated borough table from Census, IMD and Borough Profiles.
       *Check:* 33 rows, no missing figures, population matches TS001.
 - [x] **2.4** Dimensions, each with a `-1` row. *Check:* keys unique and not null.
-- [ ] **2.5** `fct_incident` and `fct_mobilisation`. *Check:* row counts and relationships pass.
+- [x] **2.5** `fct_incident` and `fct_mobilisation`. *Check:* row counts and relationships pass.
 - [ ] **2.6** Descriptions for every mart table and column. *Check:* `dbt docs generate` succeeds.
 
 *Phase check:* `scripts/verify.sh 2`
