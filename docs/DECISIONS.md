@@ -2,6 +2,29 @@
 
 Choices the spec left open, with the reason. Newest first.
 
+## 2026-12-31: Phase 1
+
+- **Q12 cannot be answered from this data (task 1.5).** The only possible hint of a vehicle type is the
+  last character of the resource code. Checked for every year with:
+
+  ```sql
+  select calyear, count_if(right(resource_code, 1) = '1') as ends_1,
+         count_if(right(resource_code, 1) = '2') as ends_2,
+         count_if(right(resource_code, 1) not in ('1', '2')) as other
+  from raw.mobilisations group by 1 order by 1
+  ```
+
+  `other` is 0 in all 18 years, and LFB's column guide does not explain the digit. So nothing separates
+  Pump, Aerial and FRU. The dashboard will say so and show pump order and home/other station instead.
+- **Tables are swapped in at the end of a load.** Files go into a temporary table first. The real table is
+  replaced in one statement, only if the row counts match. A crash halfway changes nothing.
+- **`NULL` as text stays as text in `raw`.** The files contain the word `NULL`; turning it into a real NULL is
+  a cleaning step, so it happens in staging.
+- **Column names** are lower case with other characters replaced by `_`, for example `Notional Cost (£)`
+  becomes `notional_cost`.
+- **All UK rows are kept in the Census and deprivation tables.** `raw` is an exact copy; filtering to London
+  happens later.
+
 ## 2026-12-31: Phase 0
 
 - **Acceptance tests are Python, not dbt tests.** They query Snowflake directly, so the dbt code being
