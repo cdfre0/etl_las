@@ -2,6 +2,25 @@
 
 Newest entry first. Each entry says what changed, which check ran, and its real output.
 
+## 2026-12-31: Phase 1, raw data
+
+**Done:** one loader for all sources, and eight tables in `raw`: 2,044,056 incidents, 2,889,263 mobilisations,
+four Census tables, deprivation scores and borough profiles.
+
+```
+== Protected files are unchanged since human approval
+OK
+== Snowflake connection
+OK
+25 passed, 2 warnings in 13.38s
+RESULT: PASSED (phase 1)
+```
+
+**Reviewer:** compared every row with the source files using separate code. The only difference is coordinates
+rounded to 9 decimals, which was accepted (see `DECISIONS.md`). Vehicle types are confirmed as not in the data.
+
+**Next:** Phase 2, the dbt models.
+
 ## 2026-12-31: Phase 0, setup
 
 **Done:** Python environment, dbt project with key-pair login, 100 acceptance tests, `scripts/verify.sh`,

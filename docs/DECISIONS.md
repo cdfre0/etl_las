@@ -20,9 +20,14 @@ Choices the spec left open, with the reason. Newest first.
   replaced in one statement, only if the row counts match. A crash halfway changes nothing.
 - **`NULL` as text stays as text in `raw`.** The files contain the word `NULL`; turning it into a real NULL is
   a cleaning step, so it happens in staging.
+- **Coordinates from the Excel files are rounded to 9 decimals.** The Excel reader does this when it converts
+  numbers to text. It is about 0.1 mm on the ground and no question uses coordinates, so it was accepted.
+  It is the only difference the reviewer found when comparing every row with the source files.
+- **Inner/Outer London follows the Borough Profiles file.** It puts Greenwich in Outer London, and Haringey and
+  Newham in Inner London. Another official grouping does it differently, so Q2 must name the one used.
 - **Column names** are lower case with other characters replaced by `_`, for example `Notional Cost (£)`
   becomes `notional_cost`.
-- **All UK rows are kept in the Census and deprivation tables.** `raw` is an exact copy; filtering to London
+- **All rows outside London are kept in the Census and deprivation tables.** `raw` is an exact copy; filtering to London
   happens later.
 
 ## 2026-12-31: Phase 0

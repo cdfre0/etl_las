@@ -2,6 +2,8 @@
 
 Usage: uv run --env-file .env scripts/load_raw.py [table ...]     (no table = load everything)
 
+One known difference: the Excel reader rounds coordinates to 9 decimals (about 0.1 mm).
+
 A table is replaced only after all its files have been uploaded and counted, in one statement.
 A failed run therefore leaves the previous version in place, and a repeated run gives the same rows.
 """
