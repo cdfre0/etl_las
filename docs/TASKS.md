@@ -36,7 +36,7 @@ then continue with tasks that don't depend on it. A blocked task stays unticked.
 - [x] **1.1** Loader that reads every column as text and loads through a Snowflake stage.
       *Check:* works on one small Census file; running it twice gives the same row count.
 - [x] **1.2** Load incidents. *Check:* 2,044,056 rows, and per-file counts match the profile.
-- [ ] **1.3** Load mobilisations. *Check:* 2,889,263 rows, and per-file counts match the profile.
+- [x] **1.3** Load mobilisations. *Check:* 2,889,263 rows, and per-file counts match the profile.
 - [ ] **1.4** Load Census, IMD and Borough Profiles. *Check:* all 33 `E09` codes in each table.
 - [ ] **1.5** Check whether resource codes identify a vehicle type in any year (Q12).
       *Check:* query and result recorded in `DECISIONS.md`.
