@@ -10,7 +10,11 @@ A dimensional (Kimball) warehouse on London Fire Brigade open data, with a dashb
 | [`docs/SPEC.md`](docs/SPEC.md) | Requirements and definitions |
 | [`docs/TASKS.md`](docs/TASKS.md) | Work plan |
 | [`docs/data_profile.md`](docs/data_profile.md) | Facts about the source files |
-| [`docs/star_model.md`](docs/star_model.md) | Table design |
+| [`docs/star_model.md`](docs/star_model.md) | Tables, diagram and bus matrix |
+| [`docs/FINDINGS.md`](docs/FINDINGS.md) | **Answers to the 12 questions** |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Choices and reasons, in plain language |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | What was done, with test results |
+| [`docs/BLOCKED.md`](docs/BLOCKED.md) | Open points for the owner |
 
 ## Setup
 
@@ -52,6 +56,17 @@ warehouse `lfb_wh` and database `lfb_dev`.
    ```bash
    uv run --env-file .env dbt debug --project-dir dbt --profiles-dir dbt
    ```
+
+## Run
+
+| Step | Command |
+|---|---|
+| 1. Load the files into `raw` | `uv run --env-file .env scripts/load_raw.py` |
+| 2. Build and test all tables | `scripts/dbt.sh build` |
+| 3. Open the dashboard locally | `uv run --env-file .env streamlit run app/streamlit_app.py` |
+| 4. Deploy it to Snowflake | `uv run --env-file .env scripts/deploy_app.py` |
+
+In Snowflake, open **Projects > Streamlit > London Fire Brigade** with the role `lfb_role`.
 
 ## Checks
 

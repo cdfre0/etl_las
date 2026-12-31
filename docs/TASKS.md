@@ -71,7 +71,7 @@ then continue with tasks that don't depend on it. A blocked task stays unticked.
 - [x] **4.1** Streamlit app with a section per question group (A-D) and all 12 questions.
       *Check:* runs locally without errors on every page.
 - [x] **4.2** Deploy to Streamlit in Snowflake. *Check:* the app exists and its queries run as `lfb_role`.
-- [ ] **4.3** Update `star_model.md` with the ERD and bus matrix as built, and finish the README.
+- [x] **4.3** Update `star_model.md` with the ERD and bus matrix as built, and finish the README.
       *Check:* the documented tables and columns match `marts`.
 
 *Phase check:* `scripts/verify.sh 4`
