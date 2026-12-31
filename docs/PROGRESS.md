@@ -2,6 +2,27 @@
 
 Newest entry first. Each entry says what changed, which check ran, and its real output.
 
+## 2026-12-31: Phase 4, dashboard and documentation
+
+**Done:** a dashboard with all 12 questions, running in Snowflake as `lfb_role`; `star_model.md` with the diagram and bus
+matrix as built; README.
+
+```
+== dbt build
+Done. PASS=141 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=141
+== Phase 1 acceptance tests: 25 passed
+== Phase 2 acceptance tests: 51 passed
+== Phase 3 acceptance tests: 17 passed
+== Phase 4 acceptance tests: 7 passed
+RESULT: PASSED (phase 4)
+```
+
+**Reviewer:** found no wrong numbers. It found that delay codes follow a rule (Q3), that the 90th percentile (Q1) and
+the home or other station (Q12) were hard to find on the dashboard, and two false sentences in the model document. All
+are fixed.
+
+**Next:** the owner reviews `FINDINGS.md`, `DECISIONS.md`, `BLOCKED.md` and the dashboard. Nothing has been pushed.
+
 ## 2026-12-31: Phase 3, the 12 questions
 
 **Done:** 18 result tables, one or more per question, and the written answers in `FINDINGS.md`.
