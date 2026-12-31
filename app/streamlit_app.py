@@ -84,8 +84,10 @@ def bars(df, value, label, value_title, tooltip, fmt=".1f", colour=None, step=26
         height=alt.Step(step))
 
 
-def lines(df, x, y, series, colours, tooltip):
+def lines(df, x, y, series, colours, tooltip, order_by):
     """One line per series, with a point on hover."""
+    # Snowflake returns rows in any order, and a line connects its points in row order.
+    df = df.sort_values([series, order_by])
     hover = alt.selection_point(fields=[x.shorthand.split(":")[0]], nearest=True,
                                 on="pointerover", empty=False)
     base = alt.Chart(df).encode(
@@ -176,7 +178,7 @@ with tab_a:
         "series", alt.Scale(domain=["Borough, mean", "London, mean", "Borough, 90th percentile"],
                             range=[BLUE, ORANGE, AQUA]),
         [alt.Tooltip("series", title="Area"), alt.Tooltip("year", title="Year"),
-         alt.Tooltip("seconds", title="Seconds", format=".0f")]))
+         alt.Tooltip("seconds", title="Seconds", format=".0f")], order_by="year"))
     period = st.radio("Trend per borough", ["2011-2025", "2021-2025"], horizontal=True)
     slope = "slope_15_years" if period == "2011-2025" else "slope_5_years"
     st.altair_chart(bars(
@@ -202,7 +204,7 @@ with tab_a:
         alt.Y("pct_within_target:Q", title="Within 6 minutes (%)", scale=alt.Scale(domain=[50, 90])),
         "inner_outer_london", AREA_COLOURS,
         [alt.Tooltip("inner_outer_london", title="Area"), alt.Tooltip("year", title="Year"),
-         alt.Tooltip("pct_within_target", title="Within target (%)", format=".1f")]))
+         alt.Tooltip("pct_within_target", title="Within target (%)", format=".1f")], order_by="year"))
     limitation("boroughs are grouped as in the London Borough Profiles. Another official grouping "
                "places Greenwich, Haringey and Newham differently. The vertical axis starts at 50 %, "
                "and 2026 is not drawn because it is incomplete.")
@@ -258,7 +260,7 @@ with tab_b:
                                    range=[BLUE, ORANGE, AQUA]),
         [alt.Tooltip("incident_type", title="Type"), alt.Tooltip("hour_label", title="Hour"),
          alt.Tooltip("pct_of_type", title="Share (%)", format=".1f"),
-         alt.Tooltip("incidents", title="Incidents", format=",")]))
+         alt.Tooltip("incidents", title="Incidents", format=",")], order_by="call_hour"))
     limitation("the data shows when fires happen, not why.")
     data_table(hourly)
 
@@ -280,7 +282,7 @@ with tab_b:
         "fire_type", alt.Scale(domain=["Outdoor fires", "Dwelling fires"], range=[BLUE, ORANGE]),
         [alt.Tooltip("fire_type", title="Type"), alt.Tooltip("month_name", title="Month"),
          alt.Tooltip("seasonal_index", title="Index", format=".0f"),
-         alt.Tooltip("avg_fires_per_month", title="Fires per month", format=",.0f")]))
+         alt.Tooltip("avg_fires_per_month", title="Fires per month", format=",.0f")], order_by="month"))
     limitation("averages over 2009-2025 hide differences between years, such as hot summers. The dashed "
                "line is the yearly average.")
     data_table(seasons)

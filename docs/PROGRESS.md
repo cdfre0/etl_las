@@ -2,6 +2,15 @@
 
 Newest entry first. Each entry says what changed, which check ran, and its real output.
 
+## 2026-12-31: Fix after looking at the live dashboard
+
+The line charts of Q1, Q2, Q4 and Q5 were drawn wrong in Snowflake: the lines jumped back and forth. The data and the
+text were right. Snowflake returns rows in any order, and the older Streamlit version there joins points in row order,
+while the newer local version hid the problem. The rows are now sorted before drawing.
+
+**Lesson:** the automated checks cannot see a badly drawn chart. After a change to the dashboard, look at it with
+Streamlit 1.52.2, the version used in Snowflake.
+
 ## 2026-12-31: Phase 4, dashboard and documentation
 
 **Done:** a dashboard with all 12 questions, running in Snowflake as `lfb_role`; `star_model.md` with the diagram and bus
