@@ -37,12 +37,12 @@ fi
 logs="$(mktemp -d)"
 trap 'rm -rf "$logs"' EXIT
 pids=()
-for n in $(seq 1 "$phase"); do
+for ((n = 1; n <= phase; n++)); do
   PYTHONDONTWRITEBYTECODE=1 uv run --frozen --env-file .env pytest -c tests/acceptance/pytest.ini \
     --rootdir tests/acceptance tests/acceptance/test_phase"$n"_*.py >"$logs/$n" 2>&1 &
   pids[n]=$!
 done
-for n in $(seq 1 "$phase"); do
+for ((n = 1; n <= phase; n++)); do
   wait "${pids[n]}"; code=$?
   echo "== Phase $n acceptance tests"
   cat "$logs/$n"
