@@ -2,6 +2,26 @@
 
 Newest entry first. Each entry says what changed, which check ran, and its real output.
 
+## 2026-12-31: Phase 3, the 12 questions
+
+**Done:** 18 result tables, one or more per question, and the written answers in `FINDINGS.md`.
+
+```
+== dbt build
+Done. PASS=140 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=140
+== Phase 1 acceptance tests: 25 passed
+== Phase 2 acceptance tests: 51 passed
+== Phase 3 acceptance tests: 17 passed
+RESULT: PASSED (phase 3)
+```
+
+**Reviewer:** recomputed every table from the facts and found no error in them. In the written answers it found one
+wrong average (Q6), a missing result (Q9 without the City of London), and statements that went further than the data.
+All are fixed. One note about the 1,200-second limit is waiting for the owner in `BLOCKED.md`.
+
+**Also:** a query left over from my Phase 2 checks ran for 27 minutes before I noticed and stopped it. It cost at most
+about 0.45 of the 20 monthly credits.
+
 ## 2026-12-31: Phase 2, dbt models
 
 **Done:** 8 staging views, 4 curated tables, 9 dimensions and 2 facts, all described and tested.

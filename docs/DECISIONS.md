@@ -2,6 +2,41 @@
 
 Choices the spec left open, with the reason. Newest first.
 
+## 2026-12-31: Phase 4
+
+- **The dashboard is one page with four tabs,** one per question group. It only reads the `rpt_` tables, and most
+  numbers in its text are calculated from them, so text and charts agree.
+- **It runs on the warehouse, not in a container.** Snowflake chose a container when I did not specify it. Containers
+  are billed outside the credit limit. The app was a container app for about a minute. The container pool never started,
+  so it cost nothing. The deploy script now sets the runtime explicitly.
+- **The deploy script tests the app inside Snowflake.** The command `execute streamlit` reports success even for an app
+  that crashes (I tried it with a broken one). So the script also runs the page in a temporary procedure, and stops on any
+  error.
+- **The app has its own schema, `app`,** so `marts` contains only data.
+- **Streamlit is fixed at 1.52.2 in Snowflake,** the newest version listed there. The project uses a newer one locally.
+- **Q7-Q9 hide the City of London by default.** Its extreme rate would squeeze all other boroughs together. A checkbox
+  adds it, and the text always gives both results.
+
+## 2026-12-31: Phase 3
+
+- **For the owner: the Q3 baseline is weaker than the spec assumed.** The spec compares delays with code 12, "Not held
+  up". It turns out that 99.8 % of trips with *any* code, including this one, took over 6 minutes. Codes seem to be
+  recorded only for late arrivals. The approved definition is kept, and the finding says that it understates
+  delays. Comparing with trips without a code would overstate them, because those are mostly on time.
+- **Q1 uses full years only.** The trend covers 2011-2025, the last 15 full years. A second trend covers 2021-2025,
+  because times went up and down (highest in 2015, lowest in 2020), which one straight line cannot show.
+- **Q5 corrects for month length** by comparing fires per day, so February is not low just for being short.
+- **Q6 covers 2015-2025**, after ten stations closed in 2014, so it describes the present network. The hour is the
+  hour of the emergency call. "Peak" is each station's busiest six-hour period.
+- **Q7-Q9 correlations** are Pearson correlations in one table, `rpt_borough_correlations`.
+- **Q9 also looks inside Inner and Outer London.** The link is much weaker there, which suggests that central
+  location explains a large part of it.
+- **Q11 marks a home borough as uncertain below 60 %** of incidents, the limit named in the spec. Over all years that
+  is seven stations (the spec counted eight in 2009-2017).
+- **The reviewer made the findings more careful.** It confirmed all tables, but found one wrong average (Q6) and several
+  statements that went further than the data. The correlations now also cover Inner and Outer London separately.
+- **Results are stored as tables**, so that the dashboard loads quickly and cheaply.
+
 ## 2026-12-31: Phase 2
 
 - **Strict parsing.** Staging stops with an error if a value has an unexpected format. The alternative, turning

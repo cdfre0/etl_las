@@ -61,7 +61,7 @@ then continue with tasks that don't depend on it. A blocked task stays unticked.
 
 - [x] **3.1** One query or mart view per question, using the SPEC section 5 definitions.
       *Check:* each returns rows, and totals reconcile with the facts.
-- [ ] **3.2** `docs/FINDINGS.md`: a short answer per question, with numbers and limitations.
+- [x] **3.2** `docs/FINDINGS.md`: a short answer per question, with numbers and limitations.
       *Check:* the reviewer reruns each query and confirms every number.
 
 *Phase check:* `scripts/verify.sh 3`

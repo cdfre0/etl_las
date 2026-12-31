@@ -68,6 +68,8 @@ models:
         description: "Number of fire engines sent."
       - name: mobilisations_with_travel_time
         description: "Engines with a known travel time."
+      - name: late_mobilisations
+        description: "Engines that took over 360 seconds."
       - name: pct_over_6_minutes
         description: "Share that took over 360 seconds, 0-100 %."
       - name: mean_travel_seconds
@@ -138,6 +140,8 @@ models:
         description: "Night, Morning, Afternoon or Evening."
       - name: incidents
         description: "Number of incidents."
+      - name: incidents_with_pumps
+        description: "Incidents with a recorded number of fire engines. Use this to average over rows."
       - name: pumps_attending
         description: "Fire engines that attended."
       - name: mean_pumps_per_incident
@@ -206,7 +210,7 @@ models:
         description: "Mean attendance time of the first fire engine, in seconds. Source values are capped at 1200."
 
   - name: rpt_borough_correlations
-    description: "Q7-Q9. Correlation over boroughs, with and without the City of London."
+    description: "Q7-Q9. Correlation over boroughs, with and without the City of London, and within Inner and Outer London."
     columns:
       - name: question
         description: "Q7, Q8 or Q9."
@@ -216,6 +220,8 @@ models:
         description: "Number of boroughs."
       - name: correlation
         description: "Pearson correlation, -1 to 1. An association, not a cause."
+      - name: rank_correlation
+        description: "Spearman rank correlation, -1 to 1. Less sensitive to extreme boroughs."
 
   - name: rpt_q10_pumps_by_incident_type
     description: "Q10. Fire engines per incident by type, 2009-2026."
@@ -254,6 +260,18 @@ models:
         description: "Share of incidents in the station ground that are in the home borough, 0-1."
       - name: is_home_borough_uncertain
         description: "True if that share is below 0.6."
+      - name: mobilisations
+        description: "Number of fire engines sent."
+      - name: mobilisations_outside
+        description: "Fire engines sent to another borough."
+      - name: pct_outside
+        description: "Share sent to another borough, 0-100 %."
+
+  - name: rpt_q11_out_of_borough_by_year
+    description: "Q11. Share of engines sent outside the home borough, per year. 2026 is incomplete."
+    columns:
+      - name: year
+        description: "Calendar year of the call."
       - name: mobilisations
         description: "Number of fire engines sent."
       - name: mobilisations_outside

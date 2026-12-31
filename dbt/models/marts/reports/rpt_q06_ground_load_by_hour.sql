@@ -5,6 +5,7 @@ select
     h.hour_label,
     h.day_period,
     count(*) as incidents,
+    count(f.num_pumps_attending) as incidents_with_pumps,
     sum(f.num_pumps_attending) as pumps_attending,
     avg(f.num_pumps_attending) as mean_pumps_per_incident
 from {{ ref('fct_incident') }} f

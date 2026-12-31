@@ -8,6 +8,7 @@ with codes as (
         c.is_delayed,
         count(*) as mobilisations,
         count(f.travel_time_seconds) as mobilisations_with_travel_time,
+        count_if(f.attendance_time_seconds > 360) as late_mobilisations,
         avg(f.travel_time_seconds) as mean_travel_seconds,
         100 * avg(iff(f.attendance_time_seconds > 360, 1, 0)) as pct_over_6_minutes
     from {{ ref('fct_mobilisation') }} f
@@ -21,6 +22,7 @@ select
     is_delayed,
     mobilisations,
     mobilisations_with_travel_time,
+    late_mobilisations,
     pct_over_6_minutes,
     iff(delay_code_id is null, null, mean_travel_seconds) as mean_travel_seconds,
     iff(is_delayed, mean_travel_seconds - max(iff(delay_code_id = 12, mean_travel_seconds, null)) over (), null)
