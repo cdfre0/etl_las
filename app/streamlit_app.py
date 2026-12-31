@@ -57,8 +57,8 @@ def limitation(text: str) -> None:
     st.caption(f"**Limitation:** {text}")
 
 
-def data_table(df: pd.DataFrame) -> None:
-    with st.expander("Show the data"):
+def data_table(df: pd.DataFrame, title: str = "Show the data") -> None:
+    with st.expander(title):
         st.dataframe(df, hide_index=True)
 
 
@@ -239,7 +239,8 @@ with tab_a:
                "over 6 minutes and second engines over 8, so late trips are compared with other late trips. "
                f"{delays[delays.delay_code_id.isna()].mobilisations.sum():,.0f} trips without a code are left out. "
                "Roadworks cannot be isolated, because they share a code with traffic.")
-    data_table(delays)
+    data_table(delays.drop(columns=["mean_travel_seconds", "extra_travel_seconds"]))
+    data_table(by_engine, "Show the data per engine")
 
 with tab_b:
     # Q4
