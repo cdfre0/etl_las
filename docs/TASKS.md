@@ -47,7 +47,7 @@ then continue with tasks that don't depend on it. A blocked task stays unticked.
 
 - [x] **2.1** Staging models for all sources, parsing every date format explicitly.
       *Check:* row counts equal raw; no non-empty date fails to parse.
-- [ ] **2.2** Curated incidents, mobilisations and stations. Handle anomalies A1-A16 from the profile.
+- [x] **2.2** Curated incidents, mobilisations and stations. Handle anomalies A1-A16 from the profile.
       *Check:* 2,883,026 unique mobilisations; 9,976 without an incident.
 - [ ] **2.3** Curated borough table from Census, IMD and Borough Profiles.
       *Check:* 33 rows, no missing figures, population matches TS001.
