@@ -143,8 +143,8 @@ st.markdown(
     "Incidents and fire engines from January 2009 to September 2026, combined with Census 2021, "
     "deprivation and borough data.")
 st.info(
-    "**Attendance time** is the time until the first fire engine arrives. It is capped "
-    "at 1,200 seconds (20 minutes): longer times seem to be left out of the source, so averages are slightly too low. "
+    "**Attendance time** is the time until the first fire engine arrives. The source "
+    "has no times above 1,200 seconds (20 minutes). Longer ones seem to be missing, so averages are slightly too low. "
     "7.4 % of incidents have no attendance time and are left out of Q1, Q2 and Q9.")
 
 tab_a, tab_b, tab_c, tab_d = st.tabs(

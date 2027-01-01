@@ -1,0 +1,4 @@
+# Only the dependency files are needed to build. This keeps the source data and .env out of Docker.
+*
+!pyproject.toml
+!uv.lock

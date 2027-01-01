@@ -17,7 +17,7 @@ data/raw/*.csv|xlsx ──load_raw (Python)──► raw ──► staging ─�
 | `marts` | tables | star schema: dimensions with surrogate keys + 2 fact tables, and one or more `rpt_` tables per question. | Fast, simple queries for BI / analysts. |
 
 **Idempotency:** `load_raw` fills a temporary table, checks the row counts and then replaces the `raw` table in one statement, and
-dbt rebuilds the downstream tables. Re-running the pipeline therefore always gives the same result and never duplicates rows.
+dbt rebuilds the downstream tables. Airflow runs all steps in order (`airflow/dags/lfb_pipeline.py`). Re-running the pipeline therefore always gives the same result and never duplicates rows.
 
 ### dbt models
 
