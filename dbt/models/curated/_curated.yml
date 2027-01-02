@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: cur_incidents
+    description: One row per incident, cleaned and with quality flags.
+    columns:
+      - name: incident_number
+        data_tests: [not_null, unique]
+      - name: borough_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('cur_boroughs')
+                field: borough_code
+      - name: incident_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Fire', 'False Alarm', 'Special Service']
+  - name: cur_mobilisations
+    description: One row per mobilisation, de-duplicated and linked to its incident where there is one.
+    columns:
+      - name: resource_mobilisation_id
+        data_tests: [not_null, unique]
+      - name: has_incident_record
+        data_tests: [not_null]
+      - name: performance_reporting
+        data_tests: [not_null]
+  - name: cur_stations
+    description: One row per station name, with its code and derived home borough.
+    columns:
+      - name: station_name
+        data_tests: [not_null, unique]
+  - name: cur_boroughs
+    description: One row per London borough, with Census 2021 and deprivation figures.
+    columns:
+      - name: borough_code
+        data_tests: [not_null, unique]
+      - name: borough_name
+        data_tests: [not_null]
+      - name: inner_outer_london
+        data_tests: [not_null]
+      - name: population
+        data_tests: [not_null]
+      - name: households
+        data_tests: [not_null]
+      - name: pct_households_no_car
+        data_tests: [not_null]
+      - name: pct_social_rented
+        data_tests: [not_null]
+      - name: pct_households_deprived
+        data_tests: [not_null]
+      - name: imd_average_score
+        data_tests: [not_null]

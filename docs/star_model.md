@@ -1,30 +1,31 @@
 # Star Model (Constellation) — LFB Incidents & Mobilisations
 
-Design proposal for Phase 2. It is based on the findings in [`data_profile.md`](data_profile.md).
+The warehouse as built. The design follows from the findings in [`data_profile.md`](data_profile.md), and the reasons
+for later changes are in [`DECISIONS.md`](DECISIONS.md).
 
 ## 1. Layers
 
 ```
-data/raw/*.csv|xlsx ──load_raw (Python, COPY)──► raw ──► staging ──► curated ──► marts
+data/raw/*.csv|xlsx ──load_raw (Python)──► raw ──► staging ──► curated ──► marts ──► Streamlit
 ```
 
 | Layer | Materialisation | What happens there | Why |
 |---|---|---|---|
-| `raw` | tables, **all columns TEXT**, + `_source_file`, `_source_row`, `_loaded_at` | 1:1 copy of the files (2 tables: `raw.incidents`, `raw.mobilisations`). Column names are lower-cased with non-alphanumerics replaced by `_`. | We never lose data to a failed cast. If something looks wrong we can always compare with the file. |
-| `staging` | **views** | rename to meaningful snake_case, `NULL`/empty → NULL, cast types, parse every date format, normalise `IncidentNumber`. **No rows removed.** | Cheap (no storage) and always in sync with `raw`. One place where "text → types" happens. |
+| `raw` | tables, **all columns TEXT**, + `_source_file`, `_source_row`, `_loaded_at` | 1:1 copy of the files: `raw.incidents`, `raw.mobilisations`, and the Census, deprivation and borough tables. Column names are lower-cased with non-alphanumerics replaced by `_`. | We never lose data to a failed cast. If something looks wrong we can always compare with the file. |
+| `staging` | **views** | rename to meaningful snake_case, `NULL`/empty → NULL, cast types, parse every date format, normalise `IncidentNumber`, convert mobilisation times from GMT to London time. **No rows removed.** | Cheap (no storage) and always in sync with `raw`. One place where "text → types" happens. |
 | `curated` | tables | clean & conform: de-duplicate, trim, standardise names, fix anomalies, add quality flags, link mobilisations to incidents. | Business-ready, trusted data. Heavy logic runs once and is stored. |
-| `marts` | tables | star schema: dimensions with surrogate keys + 2 fact tables. | Fast, simple queries for BI / analysts. |
+| `marts` | tables | star schema: dimensions with surrogate keys + 2 fact tables, and one or more `rpt_` tables per question. | Fast, simple queries for BI / analysts. |
 
-**Idempotency:** `load_raw` truncates and reloads each `raw` table inside one transaction, and
-dbt rebuilds the downstream tables. Re-running the DAG therefore always gives the same result and never duplicates rows.
+**Idempotency:** `load_raw` fills a temporary table, checks the row counts and then replaces the `raw` table in one statement, and
+dbt rebuilds the downstream tables. Re-running the pipeline therefore always gives the same result and never duplicates rows.
 
-### Planned dbt models
+### dbt models
 
 | staging (views) | curated (tables) | marts (tables) |
 |---|---|---|
-| `stg_incidents` | `cur_incidents` (1 row / incident) | `dim_date`, `dim_time_of_day`, `dim_location`, `dim_station`, `dim_incident_type`, `dim_property` |
-| `stg_mobilisations` | `cur_mobilisations` (1 row / mobilisation, de-duplicated, linked to incident) | `dim_delay_code`, `dim_mobilisation_type` |
-| | `cur_stations` (union of all station names / codes) | `fct_incident`, `fct_mobilisation` |
+| `stg_incidents`, `stg_mobilisations` | `cur_incidents` (1 row / incident), `cur_mobilisations` (1 row / mobilisation, de-duplicated) | `fct_incident`, `fct_mobilisation` |
+| 6 views on the Census, deprivation and borough data | `cur_boroughs` (1 row / borough), `cur_stations` (all station names, codes and home boroughs) | 9 dimensions, see section 3 |
+| | | `rpt_` tables, see section 6 |
 
 ## 2. Fact tables
 
@@ -78,16 +79,16 @@ dbt rebuilds the downstream tables. Re-running the DAG therefore always gives th
 | `delay_code_key` | int → `dim_delay_code` | FK (`-1` = no delay code recorded) |
 | `mobilisation_type_key` | int → `dim_mobilisation_type` | FK (junk dimension) |
 | `pump_order` | int | degenerate attribute (1 = first pump, …) |
-| `mobilised_at`, `arrived_at`, `left_at` | timestamp | degenerate timestamps (for detail drill-down) |
+| `mobilised_at`, `arrived_at`, `left_at` | timestamp | degenerate timestamps in London time (for detail drill-down) |
 | `turnout_time_seconds` | int | measure, non-additive (AVG) |
 | `travel_time_seconds` | int | measure, non-additive (AVG) |
 | `attendance_time_seconds` | int | measure, non-additive (AVG) |
-| `on_scene_seconds` | int | measure (`left_at − arrived_at`), non-additive |
+| `on_scene_seconds` | int | measure (time from arrival to leaving, from the GMT values), non-additive |
 | `mobilisation_count` | int (= 1) | measure, additive (makes `SUM` work in BI tools) |
 | `has_incident_record` | bool | data-quality flag (false for orphan mobilisations) |
 | `is_zero_attendance` | bool | data-quality flag |
 
-**Why two facts and not one?** They have **different grains**: one incident has 0…951 pumps.
+**Why two facts and not one?** They have **different grains**: one incident has 0 to 14 mobilisation rows.
 Putting mobilisation measures on the incident row (or vice versa) would either lose detail or
 double-count incident measures such as cost and number of calls. Two facts that share dimensions form a
 **constellation**, and we compare them by *drilling across*: aggregate each fact separately
@@ -101,16 +102,39 @@ is therefore never NULL, and the `relationships` tests can be strict.
 - Surrogate keys: `row_number()` over the sorted natural key in dbt (marts are fully rebuilt on each run, so keys stay consistent with the facts).
 - `dim_date` uses a "smart" key `YYYYMMDD` and `dim_time_of_day` uses the hour (0–23). Both are readable and stable.
 
-| Dimension | Grain / natural key | Key attributes | Rows ≈ | Used by | `-1` row means |
+| Dimension | Grain / natural key | Key attributes | Rows (without `-1`) | Used by | `-1` row means |
 |---|---|---|---:|---|---|
-| **`dim_date`** ✱ | calendar day; generated spine **2009-01-01 → 2026-12-31** (not taken from the data) | date, year, quarter, month, month_name, year_month, ISO week, day_of_week, day_name, is_weekend | 6,574 | both | Unknown date |
+| **`dim_date`** ✱ | calendar day; generated spine **2009-01-01 → 2026-12-31** (not taken from the data) | full_date, year, quarter, month, month_name, year_month, ISO week, day_of_week, day_name, is_weekend | 6,574 | both | Unknown date |
 | **`dim_time_of_day`** ✱ | hour 0–23 | hour_label (`08:00–08:59`), day_period (Night 0–5 / Morning 6–11 / Afternoon 12–17 / Evening 18–23) | 24 | both | Unknown hour |
-| **`dim_location`** ✱ | borough code + ward code, as recorded | borough_code, borough_name, ward_code, ward_name (one standardised name per ward code) | ~1,000 | both (`fct_mobilisation` via its incident) | Unknown location (incident not in dataset) |
-| **`dim_station`** ✱ (role-playing) | station **name** (incidents only have names) | station_name, station_code (NULL if unknown), is_lfb_station (3-character LFB code vs neighbouring brigade) | ~131 | both, 5 roles | Unknown / not applicable |
-| **`dim_incident_type`** ✱ | group + stop code + special service type | incident_group, stop_code_description, special_service_type (`Not applicable` when not a special service) | ~40 | both | Unknown type |
-| **`dim_property`** ✱ | property category + type | property_category, property_type (trimmed) | ~293 | both | Unknown property |
+| **`dim_location`** ✱ | borough code + ward code, as recorded | borough_key → `dim_borough`, borough_code, borough_name, ward_code, ward_name (one standardised name per ward code) | 1,310 | both (`fct_mobilisation` via its incident) | Unknown location (incident not in dataset) |
+| **`dim_station`** ✱ (role-playing) | station **name** (incidents only have names) | station_name, station_code (NULL if unknown), is_lfb_station (code `A`, `E`, `F`, `G` or `H` + 2 digits), home_borough_key → `dim_borough` and home_borough_share (derived) | 131 | both, 5 roles | Unknown / not applicable |
+| **`dim_incident_type`** ✱ | group + stop code + special service type | incident_group, stop_code_description, special_service_type (`Not applicable` when not a special service) | 47 | both | Unknown type |
+| **`dim_property`** ✱ | property category + type | property_category, property_type (trimmed) | 292 | both | Unknown property |
+| **`dim_borough`** | borough code | borough_code, borough_name, inner_outer_london, population, households, pct_households_no_car, pct_social_rented, pct_households_deprived, imd_average_score | 33 | `dim_location`, `dim_station` | Unknown borough |
 | `dim_delay_code` | `DelayCodeId` | delay_code_id, delay_description, is_delayed (false for code 12 "Not held up") | 10 | `fct_mobilisation` | No delay code recorded |
-| `dim_mobilisation_type` (junk) | plus code + deployed-from location + performance reporting | plus_code, plus_code_description, deployed_from_location (`Home Station`/`Other Station`), performance_reporting (`1st pump`/`2nd pump`/`Not used`) | ~20 | `fct_mobilisation` | Unknown |
+| `dim_mobilisation_type` (junk) | plus code + deployed-from location + performance reporting | plus_code, plus_code_description, deployed_from_location (`Home Station`/`Other Station`), performance_reporting (`1st pump`/`2nd pump`/`Not used`) | 23 | `fct_mobilisation` | Unknown |
+
+**Why a separate `dim_borough`?** Census and deprivation figures exist per borough. On `dim_location` they would repeat for
+every ward, and adding them up would count each borough many times. `dim_borough` hangs off `dim_location` and
+`dim_station` (a small snowflake), so each figure exists once.
+
+**Home borough of a station:** not in the source. It is the borough with the most incidents in the station's area, and
+`home_borough_share` says how large that part is. Below 0.6 it is treated as uncertain.
+
+### Bus matrix
+
+Which dimension describes which process. A row with two marks can be used to compare both facts.
+
+| Dimension | `fct_incident` | `fct_mobilisation` |
+|---|:---:|:---:|
+| `dim_date` | ✓ call date | ✓ mobilised date |
+| `dim_time_of_day` | ✓ | ✓ |
+| `dim_location` (and through it `dim_borough`) | ✓ | ✓ via its incident |
+| `dim_station` | ✓ ground, first pump, second pump | ✓ deployed from, ground |
+| `dim_incident_type` | ✓ | ✓ via its incident |
+| `dim_property` | ✓ | ✓ via its incident |
+| `dim_delay_code` | | ✓ |
+| `dim_mobilisation_type` | | ✓ |
 
 ✱ = **conformed** (shared by both facts with the same keys and meaning).
 
@@ -137,7 +161,7 @@ The two datasets cover the same period (**2009-01-01 → 2026-09-30**) but do no
 | Mobilisation with **no matching incident** (incl. the whole day 2023-12-31, which is missing from the incident files) | 9,976 | `cur_mobilisations` is built with a **LEFT JOIN** to `cur_incidents`. The row is kept: its own FKs (date, hour, station, delay, type) are filled from the mobilisation, while the incident-derived FKs (`location_key`, `incident_type_key`, `property_key`, `ground_station_key`) are `-1`. `has_incident_record = false`. |
 | Incident with **no mobilisations** | 150,958 | Kept in `fct_incident` with `mobilisation_count = 0` and `has_mobilisation_records = false`. |
 | A day with no incidents (2023-12-31) | 1 day | `dim_date` is a **generated calendar**, not derived from facts, so the day exists and shows 0 incidents (not a missing row). |
-| Future end of data | – | `dim_date` runs to 2026-12-31, so newer LFB downloads still fit. Dates outside the spine map to `-1` (and a dbt test warns about it). |
+| Future end of data | – | `dim_date` runs to 2026-12-31, so newer LFB downloads still fit. Dates outside the spine map to `-1`. |
 | `DateAndTimeReturned` only filled until 2017 | – | Not used as a measure. |
 
 A dbt test will also check that **row counts are preserved**: every row of `cur_incidents`
@@ -163,128 +187,156 @@ erDiagram
     dim_delay_code        ||--o{ fct_mobilisation : "delay_code_key"
     dim_mobilisation_type ||--o{ fct_mobilisation : "mobilisation_type_key"
 
+    dim_borough           ||--o{ dim_location     : "borough_key"
+    dim_borough           ||--o{ dim_station      : "home_borough_key"
+
     fct_incident {
         text incident_number PK
-        int call_date_key FK
-        int call_hour_key FK
-        int incident_type_key FK
-        int property_key FK
-        int location_key FK
-        int ground_station_key FK
-        int first_pump_station_key FK
-        int second_pump_station_key FK
+        number call_date_key FK
+        number call_hour_key FK
+        number incident_type_key FK
+        number property_key FK
+        number location_key FK
+        number ground_station_key FK
+        number first_pump_station_key FK
+        number second_pump_station_key FK
         text address_qualifier
         text postcode_district
-        int first_pump_attendance_seconds
-        int second_pump_attendance_seconds
-        int num_pumps_attending
-        int pump_count
-        int pump_minutes_rounded
-        numeric notional_cost_gbp
-        int num_calls
-        int mobilisation_count
+        number first_pump_attendance_seconds
+        number second_pump_attendance_seconds
+        number num_stations_with_pumps_attending
+        number num_pumps_attending
+        number pump_count
+        number pump_minutes_rounded
+        number notional_cost_gbp
+        number num_calls
+        number mobilisation_count
         bool has_mobilisation_records
         bool is_pump_minutes_outlier
     }
     fct_mobilisation {
-        bigint resource_mobilisation_id PK
+        number resource_mobilisation_id PK
         text incident_number
         text resource_code
-        int mobilised_date_key FK
-        int call_hour_key FK
-        int deployed_from_station_key FK
-        int ground_station_key FK
-        int incident_type_key FK
-        int property_key FK
-        int location_key FK
-        int delay_code_key FK
-        int mobilisation_type_key FK
-        int pump_order
+        number mobilised_date_key FK
+        number call_hour_key FK
+        number deployed_from_station_key FK
+        number ground_station_key FK
+        number incident_type_key FK
+        number property_key FK
+        number location_key FK
+        number delay_code_key FK
+        number mobilisation_type_key FK
+        number pump_order
         timestamp mobilised_at
-        int turnout_time_seconds
-        int travel_time_seconds
-        int attendance_time_seconds
-        int on_scene_seconds
-        int mobilisation_count
+        timestamp arrived_at
+        timestamp left_at
+        number turnout_time_seconds
+        number travel_time_seconds
+        number attendance_time_seconds
+        number on_scene_seconds
+        number mobilisation_count
         bool has_incident_record
         bool is_zero_attendance
     }
+    dim_borough {
+        number borough_key PK
+        text borough_code
+        text borough_name
+        text inner_outer_london
+        number population
+        number households
+        number pct_households_no_car
+        number pct_social_rented
+        number pct_households_deprived
+        number imd_average_score
+    }
     dim_date {
-        int date_key PK
+        number date_key PK
         date full_date
-        int year
-        int quarter
-        int month
+        number year
+        number quarter
+        number month
         text month_name
+        text year_month
+        number iso_week
+        number day_of_week
         text day_name
         bool is_weekend
     }
-    dim_time_of_day {
-        int hour_key PK
-        text hour_label
-        text day_period
+    dim_delay_code {
+        number delay_code_key PK
+        number delay_code_id
+        text delay_description
+        bool is_delayed
+    }
+    dim_incident_type {
+        number incident_type_key PK
+        text incident_group
+        text stop_code_description
+        text special_service_type
     }
     dim_location {
-        int location_key PK
+        number location_key PK
+        number borough_key FK
         text borough_code
         text borough_name
         text ward_code
         text ward_name
     }
-    dim_station {
-        int station_key PK
-        text station_name
-        text station_code
-        bool is_lfb_station
-    }
-    dim_incident_type {
-        int incident_type_key PK
-        text incident_group
-        text stop_code_description
-        text special_service_type
-    }
-    dim_property {
-        int property_key PK
-        text property_category
-        text property_type
-    }
-    dim_delay_code {
-        int delay_code_key PK
-        int delay_code_id
-        text delay_description
-        bool is_delayed
-    }
     dim_mobilisation_type {
-        int mobilisation_type_key PK
+        number mobilisation_type_key PK
         text plus_code
+        text plus_code_description
         text deployed_from_location
         text performance_reporting
     }
+    dim_property {
+        number property_key PK
+        text property_category
+        text property_type
+    }
+    dim_station {
+        number station_key PK
+        text station_name
+        text station_code
+        bool is_lfb_station
+        number home_borough_key FK
+        number home_borough_share
+    }
+    dim_time_of_day {
+        number hour_key PK
+        text hour_label
+        text day_period
+    }
 ```
 
-## 6. Business questions the model answers
+## 6. Tables per question
 
-1. **Response performance by area:** How has the average (and 90th percentile) *first-pump
-   attendance time* changed per borough and year, and which boroughs most often miss LFB's
-   6-minute target?
-   `fct_incident` × `dim_location` × `dim_date`
-2. **Cost of false alarms:** What share of incidents are false alarms (especially `AFA`,
-   automatic fire alarms) per property type, and how much notional cost do they generate each year?
-   `fct_incident` × `dim_incident_type` × `dim_property` × `dim_date`
-3. **Delays and time of day:** What are the most common delay reasons, and how much longer is
-   the travel time of delayed pumps, per day period (night / morning / afternoon / evening)?
-   `fct_mobilisation` × `dim_delay_code` × `dim_time_of_day`
-4. **Cross-boundary support:** Which stations most often send pumps into *other* stations'
-   grounds (`deployed_from_station ≠ ground_station`), and what is their average travel time
-   compared with home-ground attendances?
-   `fct_mobilisation` × `dim_station` (two roles) × `dim_mobilisation_type`
-5. **Drill-across workload:** Per borough and month, how many incidents occurred, how many pumps
-   were mobilised, and what is the average number of pumps per incident? This combines both facts
-   through the conformed `dim_location` and `dim_date`.
+Answers are in [`FINDINGS.md`](FINDINGS.md). Every column is described in `dbt/models/marts/reports/_reports.yml`.
 
-## 7. Planned dbt tests (Phase 2)
+| Question | Table | Based on |
+|---|---|---|
+| Q1 | `rpt_q01_attendance_by_borough_year`, `rpt_q01_attendance_trend` | `fct_incident` |
+| Q2 | `rpt_q02_target_by_area` | `fct_incident` |
+| Q3 | `rpt_q03_delay_reasons`, `rpt_q03_delay_reasons_by_engine` | `fct_mobilisation` |
+| Q4 | `rpt_q04_hourly_profile` | `fct_incident` |
+| Q5 | `rpt_q05_seasonality` | `fct_incident` |
+| Q6 | `rpt_q06_station_load_by_hour`, `rpt_q06_station_peak_vs_night` | `fct_mobilisation` |
+| Q6 | `rpt_q06_ground_load_by_hour` | `fct_incident` |
+| Q7 | `rpt_q07_deprivation` | `fct_incident`, `dim_borough` |
+| Q8 | `rpt_q08_social_housing` | `fct_incident`, `dim_borough` |
+| Q9 | `rpt_q09_car_ownership` | `fct_incident`, `dim_borough` |
+| Q7-Q9 | `rpt_borough_correlations` | the three tables above |
+| Q10 | `rpt_q10_pumps_by_incident_type`, `rpt_q10_pumps_by_fire_property` | `fct_incident` |
+| Q11 | `rpt_q11_out_of_borough`, `rpt_q11_out_of_borough_by_year` | `fct_mobilisation` |
+| Q12 | `rpt_q12_pump_order_by_type` | `fct_mobilisation` |
+
+## 7. dbt tests
 
 - `unique` + `not_null` on every dimension surrogate key and both fact PKs (`incident_number`, `resource_mobilisation_id`).
 - `not_null` + `relationships` from **every** fact FK to its dimension (they pass because of the `-1` rows).
-- `accepted_values` on small domains (`incident_group`, `day_period`, `performance_reporting`).
-- Custom tests: `turnout + travel = attendance` when all are present; fact row counts = curated row counts.
+- `accepted_values` on small domains.
+- Custom tests in `dbt/tests/`: no rows or dates lost in staging, fact row counts = curated row counts,
+  `turnout + travel = attendance`, mobilisation date = call date (except around midnight), and question tables add up to
+  the facts.

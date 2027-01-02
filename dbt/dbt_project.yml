@@ -1,0 +1,21 @@
+name: lfb
+version: "1.0.0"
+config-version: 2
+profile: lfb
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+
+models:
+  lfb:
+    staging:
+      +schema: staging
+      +materialized: view
+    curated:
+      +schema: curated
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table

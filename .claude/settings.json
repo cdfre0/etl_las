@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "ask": ["Bash(git push *)"],
+    "deny": [
+      "Read(~/.snowflake/**)",
+      "Edit(~/.snowflake/**)",
+      "Edit(/docs/SPEC.md)",
+      "Edit(/tests/acceptance/**)",
+      "Edit(/scripts/verify.sh)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/hooks/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/protect.py\"",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

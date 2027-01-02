@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Exact copies of the source files, loaded by scripts/load_raw.py. All columns are text.
+    tables:
+      - name: incidents
+      - name: mobilisations
+      - name: census_ts001
+      - name: census_ts011
+      - name: census_ts045
+      - name: census_ts054
+      - name: imd_2025
+      - name: borough_profiles

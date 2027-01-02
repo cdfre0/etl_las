@@ -77,7 +77,7 @@ One row per incident (a 999 call LFB responded to or logged).
 | `Easting_rounded`, `Northing_rounded` | numeric | 0 | ⚠ 1 row outside Greater London (611150 / 302450). |
 | `FRS` | text | 0 | Always `London` → constant, dropped. |
 | `IncidentStationGround` | text (103 values) | 3 | Station area the incident is in. `Beyond Home Counties` is not a real station. |
-| `FirstPumpArriving_AttendanceTime` | int seconds | 150,252 | 1–1200. **Capped at 1200 s (20 min) by LFB.** Matches the mobilisation data for 99.9996 % of incidents ✔ |
+| `FirstPumpArriving_AttendanceTime` | int seconds | 150,252 | 1–1200. **No values above 1200 s (20 min), see A16.** Matches the mobilisation data for 99.9996 % of incidents ✔ |
 | `FirstPumpArriving_DeployedFromStation` | text | 150,264 | |
 | `SecondPumpArriving_AttendanceTime` / `…DeployedFromStation` | int / text | ~1.31 M | NULL when only one pump attended (normal). |
 | `NumStationsWithPumpsAttending`, `NumPumpsAttending` | int | 17,082 | Max 46 / 106 (major incidents). |
@@ -105,7 +105,7 @@ One row per **resource mobilisation**: one fire engine (pump) sent to one incide
 | `DateAndTimeArrived` | timestamp | 0 | |
 | `TurnoutTimeSeconds` | int | ~30 k | `Turnout + Travel = Attendance` in **every** row where both exist ✔ |
 | `TravelTimeSeconds` | int | ~30 k | |
-| `AttendanceTimeSeconds` | int | 0 | 0–1200 (**capped at 20 min**). 8 rows = 0 (suspicious). |
+| `AttendanceTimeSeconds` | int | 0 | 0–1200 (**none above 20 min**, see A16). 8 rows = 0 (suspicious). |
 | `DateAndTimeLeft` | timestamp | 46,669 | 3 rows with > 24 h on scene. |
 | `DateAndTimeReturned` | timestamp | 1,916,104 | ⚠ **Only recorded until 2017-05-27** (plus one 2025 row) → not usable as a trend measure. |
 | `DeployedFromStation_Code` / `_Name` | text | 28 | 130 stations, code ↔ name strictly 1:1 ✔ Includes neighbouring brigades (`Surrey`, `Kent`, `Dartford`, `Watford`, …), some with 4–5 character codes. |
@@ -179,4 +179,4 @@ After normalising `IncidentNumber` (trim, strip `.0…`):
 | A13 | 2023-12-31 missing from incidents | 1 day (550 mobilisations) | Keep mobilisations; incident-derived FKs = `-1` |
 | A14 | Orphan mobilisations / incidents without mobilisations | 9,976 / 150,958 | Keep both (left joins + flags) |
 | A15 | `DateAndTimeReturned` empty after mid-2017 | 66 % | Keep as nullable attribute, no measure built on it |
-| A16 | Attendance times capped at 1,200 s by LFB | n/a | Documented limitation: averages are of capped values |
+| A16 | Attendance times capped at 1,200 s by LFB | n/a | Documented limitation: averages are slightly too low. Longer times seem to be left out, not cut to 1,200: only 27 incidents have exactly 1,200 s |

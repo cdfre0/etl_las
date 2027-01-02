@@ -1,0 +1,9 @@
+# Packages for Streamlit in Snowflake (warehouse runtime).
+name: lfb_dashboard
+channels:
+  - snowflake
+dependencies:
+  - python=3.11.*
+  - streamlit=1.52.2
+  - altair
+  - pandas
