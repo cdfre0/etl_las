@@ -12,6 +12,7 @@ A dimensional (Kimball) warehouse on London Fire Brigade open data, with a dashb
 | [`docs/data_profile.md`](docs/data_profile.md) | Facts about the source files |
 | [`docs/star_model.md`](docs/star_model.md) | Tables, diagram and bus matrix |
 | [`docs/semantic_layer.md`](docs/semantic_layer.md) | What the data means and how each metric is calculated |
+| [`docs/TODO.md`](docs/TODO.md) | What is still missing |
 | [`docs/FINDINGS.md`](docs/FINDINGS.md) | **Answers to the 12 questions** |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Choices and reasons, in plain language |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | What was done, with test results |
