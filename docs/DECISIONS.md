@@ -2,6 +2,21 @@
 
 Choices the spec left open, with the reason. Newest first.
 
+## 2027-01-01: Automation
+
+- **Airflow runs the pipeline.** The spec lists orchestration as out of scope (section 8). One of the owners asked for it
+  afterwards, so this is an addition. The steps use the same scripts and models as a run by hand.
+- **Airflow runs in Docker on your own computer, not in Snowflake.** Snowflake's own scheduler can be billed outside the
+  credit limit, and the source files are on your computer anyway.
+- **It starts only by hand.** New source files have to be added by hand, so a fixed schedule would only cost credits.
+- **Each layer is tested before the next one is built,** and the dashboard is deployed last. An error therefore never reaches
+  the dashboard.
+- **One list of package versions.** The Docker image installs from `uv.lock`, the same file as a local run.
+- **The LFB files are not downloaded automatically.** LFB keeps updating them, and the tests expect the row counts of our
+  copies. The Census and deprivation files are fixed publications, so a script downloads those.
+- **The dashboard no longer says that attendance times are "capped".** The data shows that longer times are missing, not cut
+  to 1,200 seconds. The spec still says "capped", because it is locked.
+
 ## 2026-12-31: Phase 4
 
 - **The dashboard is one page with four tabs,** one per question group. It only reads the `rpt_` tables, and most

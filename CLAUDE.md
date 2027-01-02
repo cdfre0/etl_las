@@ -2,6 +2,7 @@
 - Install: `uv sync --locked`
 - dbt: `scripts/dbt.sh build --select <model>`
 - Read-only query: `uv run --env-file .env scripts/query.py "select ..."`
+- Full pipeline: `docker compose up -d --build`, then trigger `lfb_pipeline` on http://localhost:8080
 - Check a phase: `scripts/verify.sh <0-4>`. This decides whether a phase is done.
 
 # Working rules

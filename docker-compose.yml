@@ -1,0 +1,137 @@
+# Airflow runs the pipeline. The data itself stays in Snowflake: Postgres here only stores Airflow's own state.
+# Start: docker compose up -d --build     Stop: docker compose down     Reset Airflow: docker compose down -v
+name: lfb-snowflake
+
+x-airflow: &airflow
+  build:
+    context: .
+    dockerfile: docker/airflow/Dockerfile
+  image: lfb-snowflake-airflow:2.10.5
+  user: "${AIRFLOW_UID:-50000}:0"
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:-local-use-only}
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:?fill in .env first}
+    SNOWFLAKE_USER: ${SNOWFLAKE_USER:?fill in .env first}
+    SNOWFLAKE_ROLE: ${SNOWFLAKE_ROLE:?fill in .env first}
+    SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:?fill in .env first}
+    SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE:?fill in .env first}
+    SNOWFLAKE_PRIVATE_KEY_PATH: /opt/lfb/secrets/snowflake_key.p8
+    DBT_PROJECT_DIR: /opt/lfb/dbt
+    DBT_PROFILES_DIR: /opt/lfb/dbt
+    DBT_TARGET_PATH: /opt/dbt_artifacts
+    DBT_LOG_PATH: /tmp/dbt_logs
+    DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - ./scripts:/opt/lfb/scripts:ro
+    - ./dbt:/opt/lfb/dbt:ro
+    - ./app:/opt/lfb/app:ro
+    - ./data/raw:/opt/lfb/data/raw:ro
+    - &key ${SNOWFLAKE_PRIVATE_KEY_PATH:?fill in .env first}:/opt/lfb/secrets/snowflake_key.p8:ro
+    - airflow_logs:/opt/airflow/logs
+    - dbt_artifacts:/opt/dbt_artifacts
+
+services:
+  postgres:
+    image: postgres:16.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Runs once at every start: sets folder permissions, prepares Airflow's database and creates the login.
+  airflow-init:
+    <<: *airflow
+    user: "0:0"
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        # Docker mounts an empty folder when the path in .env is wrong, so check that it is a key.
+        if ! grep -qs "PRIVATE KEY" "$$SNOWFLAKE_PRIVATE_KEY_PATH"; then
+          echo "ERROR: SNOWFLAKE_PRIVATE_KEY_PATH in .env does not point to a private key file."
+          exit 1
+        fi
+        chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs /opt/dbt_artifacts
+        [ -f /opt/dbt_artifacts/index.html ] || cp /opt/placeholder/placeholder.html /opt/dbt_artifacts/index.html
+        exec /entrypoint airflow version
+    environment:
+      <<: *airflow-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USERNAME:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+    volumes:
+      - *key
+      - airflow_logs:/opt/airflow/logs
+      - dbt_artifacts:/opt/dbt_artifacts
+      - ./docker/dbt-docs:/opt/placeholder:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  airflow-webserver:
+    <<: *airflow
+    command: webserver
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  # Shows the files that `dbt docs generate` makes.
+  dbt-docs:
+    image: nginx:1.27.3-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DBT_DOCS_PORT:-8081}:80"
+    volumes:
+      - type: volume
+        source: dbt_artifacts
+        target: /usr/share/nginx/html
+        read_only: true
+        volume:
+          nocopy: true # otherwise nginx puts its own start page in the volume
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  airflow_db:
+  airflow_logs:
+  dbt_artifacts:

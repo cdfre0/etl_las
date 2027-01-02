@@ -2,6 +2,25 @@
 
 Newest entry first. Each entry says what changed, which check ran, and its real output.
 
+## 2027-01-01: Automation and setup steps
+
+**Done:** Airflow runs the whole pipeline (`lfb_pipeline`), a script creates the Snowflake objects, a script downloads the
+Census and deprivation files, and the README covers every step from an empty computer to the dashboard.
+
+**Not tested yet: a full run against Snowflake,** including `setup_snowflake.sql`. There was no account available.
+
+| Check, without Snowflake | Result |
+|---|---|
+| Airflow starts from nothing and finds no errors in the pipeline | works |
+| The three build steps together against `dbt build` | the same 141 models and tests, each exactly once |
+| Source files missing | `load_raw` fails and lists them, and no later step runs |
+| Wrong path to the key | start stops with a clear message |
+| Reading the largest Excel file in the container | works, 2.2 GB of memory |
+| Downloaded Census files | 33 boroughs, population 8,799,728 |
+| Q7-Q9 correlations, recomputed from the source files | match `FINDINGS.md` |
+
+**Next:** a person with a Snowflake account triggers one full run, and handles the open points in `BLOCKED.md`.
+
 ## 2026-12-31: Fix after looking at the live dashboard
 
 The line charts of Q1, Q2, Q4 and Q5 were drawn wrong in Snowflake: the lines jumped back and forth. The data and the
